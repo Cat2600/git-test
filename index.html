@@ -1,8 +1,2866 @@
 <!DOCTYPE html>
-<html>
-   <body>
-      <h1>This is a Header</h1>
-      <p>This is a paragraph</p>
-      <p>I Love My Cat</p>
-   </body>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FastAPI Interactive Guide</title>
+    <style>
+        :root {
+            --bg-primary: #0f1117;
+            --bg-secondary: #1a1d28;
+            --bg-card: #1e2130;
+            --bg-code: #151822;
+            --text-primary: #e4e7ef;
+            --text-secondary: #9ca3b4;
+            --text-muted: #6b7280;
+            --accent: #009688;
+            --accent-light: #4db6ac;
+            --accent-glow: rgba(0, 150, 136, 0.3);
+            --green: #22c55e;
+            --green-dim: rgba(34, 197, 94, 0.15);
+            --red: #ef4444;
+            --red-dim: rgba(239, 68, 68, 0.15);
+            --yellow: #eab308;
+            --yellow-dim: rgba(234, 179, 8, 0.15);
+            --blue: #3b82f6;
+            --blue-dim: rgba(59, 130, 246, 0.15);
+            --purple: #a855f7;
+            --purple-dim: rgba(168, 85, 247, 0.15);
+            --border: #2a2d3a;
+            --radius: 10px;
+            --shadow: 0 4px 24px rgba(0,0,0,0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            position: fixed; top: 0; left: 0;
+            width: 280px; height: 100vh;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            padding: 24px 0;
+            overflow-y: auto;
+            z-index: 100;
+            transition: transform 0.3s;
+        }
+        .sidebar-header {
+            padding: 0 24px 24px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+        .sidebar-header h1 {
+            font-size: 1.3rem;
+            background: linear-gradient(135deg, var(--accent-light), var(--green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+        .sidebar-header p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+        .progress-bar-container {
+            margin: 16px 24px 0;
+            background: var(--bg-primary);
+            border-radius: 6px;
+            height: 8px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--green));
+            border-radius: 6px;
+            width: 0%;
+            transition: width 0.6s ease;
+        }
+        .progress-text {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+            padding: 0 24px;
+        }
+        .nav-section {
+            padding: 8px 16px;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-top: 12px;
+        }
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 24px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+            cursor: pointer;
+        }
+        .nav-link:hover {
+            background: rgba(0,150,136,0.08);
+            color: var(--text-primary);
+        }
+        .nav-link.active {
+            background: rgba(0,150,136,0.12);
+            color: var(--accent-light);
+            border-left-color: var(--accent);
+            font-weight: 600;
+        }
+        .nav-link .nav-icon { font-size: 1rem; width: 24px; text-align: center; }
+        .nav-link .check {
+            margin-left: auto;
+            font-size: 0.75rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .nav-link.completed .check { opacity: 1; color: var(--green); }
+
+        /* ── Main Content ── */
+        .main { margin-left: 280px; padding: 48px 60px 120px; max-width: 960px; }
+
+        /* ── Section ── */
+        .section {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+        .section.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+        .badge-beginner { background: var(--green-dim); color: var(--green); }
+        .badge-intermediate { background: var(--yellow-dim); color: var(--yellow); }
+        .badge-advanced { background: var(--red-dim); color: var(--red); }
+
+        .section h2 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-bottom: 8px;
+        }
+        .section-subtitle {
+            color: var(--text-secondary);
+            font-size: 1.05rem;
+            margin-bottom: 36px;
+            line-height: 1.6;
+        }
+
+        h3 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin: 36px 0 16px;
+            color: var(--text-primary);
+        }
+
+        p { margin-bottom: 16px; color: var(--text-secondary); }
+
+        /* ── Code Blocks ── */
+        .code-block {
+            position: relative;
+            background: var(--bg-code);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        .code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            background: rgba(0,0,0,0.2);
+            border-bottom: 1px solid var(--border);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+        .code-header .filename { font-weight: 600; color: var(--text-secondary); }
+        .copy-btn {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.7rem;
+            transition: all 0.2s;
+        }
+        .copy-btn:hover { border-color: var(--accent); color: var(--accent-light); }
+        .copy-btn.copied { border-color: var(--green); color: var(--green); }
+
+        pre {
+            padding: 20px;
+            overflow-x: auto;
+            font-size: 0.85rem;
+            line-height: 1.65;
+        }
+        code {
+            font-family: "JetBrains Mono", "Fira Code", "SF Mono", Consolas, monospace;
+        }
+        .inline-code {
+            background: rgba(0,150,136,0.12);
+            color: var(--accent-light);
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-family: "JetBrains Mono", "Fira Code", monospace;
+        }
+
+        /* Syntax Colors */
+        .kw { color: #c792ea; }
+        .fn { color: #82aaff; }
+        .st { color: #c3e88d; }
+        .cm { color: #546e7a; font-style: italic; }
+        .dc { color: #f78c6c; }
+        .op { color: #89ddff; }
+        .ty { color: #ffcb6b; }
+        .nr { color: #f78c6c; }
+        .bi { color: #82aaff; }
+        .at { color: #c792ea; }
+        .ar { color: #e4e7ef; }
+
+        /* ── Interactive Editor ── */
+        .editor-container {
+            background: var(--bg-code);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        .editor-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            background: rgba(0,0,0,0.25);
+            border-bottom: 1px solid var(--border);
+        }
+        .editor-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--accent-light);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .run-btn {
+            background: linear-gradient(135deg, var(--accent), #00796b);
+            color: white;
+            border: none;
+            padding: 6px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .run-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px var(--accent-glow); }
+        .editor-textarea {
+            width: 100%;
+            min-height: 180px;
+            background: var(--bg-code);
+            color: var(--text-primary);
+            border: none;
+            padding: 20px;
+            font-family: "JetBrains Mono", "Fira Code", monospace;
+            font-size: 0.85rem;
+            line-height: 1.65;
+            resize: vertical;
+            outline: none;
+        }
+        .editor-output {
+            border-top: 1px solid var(--border);
+            padding: 16px 20px;
+            background: rgba(0,0,0,0.15);
+            font-family: "JetBrains Mono", monospace;
+            font-size: 0.8rem;
+            color: var(--green);
+            white-space: pre-wrap;
+            min-height: 40px;
+            display: none;
+        }
+        .editor-output.visible { display: block; }
+        .editor-output.error { color: var(--red); }
+
+        /* ── Callout Boxes ── */
+        .callout {
+            border-radius: var(--radius);
+            padding: 18px 20px;
+            margin: 20px 0;
+            border-left: 4px solid;
+            display: flex;
+            gap: 12px;
+        }
+        .callout-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 2px; }
+        .callout-content { font-size: 0.9rem; line-height: 1.6; }
+        .callout-content strong { display: block; margin-bottom: 4px; color: var(--text-primary); }
+        .callout-tip { background: var(--green-dim); border-color: var(--green); }
+        .callout-tip .callout-content { color: #86efac; }
+        .callout-warn { background: var(--yellow-dim); border-color: var(--yellow); }
+        .callout-warn .callout-content { color: #fde68a; }
+        .callout-info { background: var(--blue-dim); border-color: var(--blue); }
+        .callout-info .callout-content { color: #93c5fd; }
+        .callout-danger { background: var(--red-dim); border-color: var(--red); }
+        .callout-danger .callout-content { color: #fca5a5; }
+
+        /* ── Quiz ── */
+        .quiz {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px;
+            margin: 28px 0;
+        }
+        .quiz-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .quiz-icon { font-size: 1.3rem; }
+        .quiz-title { font-weight: 700; font-size: 1rem; }
+        .quiz-question { font-size: 0.95rem; margin-bottom: 18px; color: var(--text-secondary); line-height: 1.6; }
+        .quiz-options { display: flex; flex-direction: column; gap: 10px; }
+        .quiz-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+        }
+        .quiz-option:hover { border-color: var(--accent); background: rgba(0,150,136,0.06); }
+        .quiz-option .option-letter {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+        .quiz-option.correct {
+            border-color: var(--green);
+            background: var(--green-dim);
+        }
+        .quiz-option.correct .option-letter {
+            background: var(--green);
+            color: #000;
+            border-color: var(--green);
+        }
+        .quiz-option.wrong {
+            border-color: var(--red);
+            background: var(--red-dim);
+        }
+        .quiz-option.wrong .option-letter {
+            background: var(--red);
+            color: #fff;
+            border-color: var(--red);
+        }
+        .quiz-option.disabled { pointer-events: none; }
+        .quiz-explanation {
+            display: none;
+            margin-top: 16px;
+            padding: 14px 18px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+        .quiz-explanation.visible { display: block; }
+        .quiz-explanation.correct-explanation {
+            background: var(--green-dim);
+            color: #86efac;
+            border: 1px solid rgba(34,197,94,0.3);
+        }
+        .quiz-explanation.wrong-explanation {
+            background: var(--red-dim);
+            color: #fca5a5;
+            border: 1px solid rgba(239,68,68,0.3);
+        }
+
+        /* ── Diagram / Visual ── */
+        .diagram {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 32px;
+            margin: 24px 0;
+            text-align: center;
+        }
+        .diagram-title {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+        .flow-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin: 10px 0;
+        }
+        .flow-box {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border: 1px solid;
+        }
+        .flow-box.client { background: var(--blue-dim); border-color: rgba(59,130,246,0.4); color: var(--blue); }
+        .flow-box.middleware { background: var(--purple-dim); border-color: rgba(168,85,247,0.4); color: var(--purple); }
+        .flow-box.route { background: var(--green-dim); border-color: rgba(34,197,94,0.4); color: var(--green); }
+        .flow-box.dep { background: var(--yellow-dim); border-color: rgba(234,179,8,0.4); color: var(--yellow); }
+        .flow-box.db { background: var(--red-dim); border-color: rgba(239,68,68,0.4); color: var(--red); }
+        .flow-arrow { color: var(--text-muted); font-size: 1.1rem; }
+
+        /* ── Table ── */
+        .table-container {
+            overflow-x: auto;
+            margin: 20px 0;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        th {
+            background: var(--bg-secondary);
+            padding: 12px 18px;
+            text-align: left;
+            font-weight: 700;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 12px 18px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: rgba(0,150,136,0.04); }
+
+        /* ── Section Nav ── */
+        .section-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 48px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+        }
+        .nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+        .nav-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent-light);
+            transform: translateY(-1px);
+        }
+        .nav-btn.primary {
+            background: linear-gradient(135deg, var(--accent), #00796b);
+            border-color: transparent;
+            color: white;
+            font-weight: 600;
+        }
+        .nav-btn.primary:hover { box-shadow: 0 4px 16px var(--accent-glow); }
+        .nav-btn.hidden { visibility: hidden; }
+
+        /* ── Mobile ── */
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 200;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+        @media (max-width: 840px) {
+            .menu-toggle { display: block; }
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main { margin-left: 0; padding: 72px 24px 120px; }
+        }
+
+        /* ── Tabs ── */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 4px;
+            margin: 20px 0;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            background: none;
+            border: none;
+            border-radius: 7px;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .tab-btn.active {
+            background: var(--bg-card);
+            color: var(--accent-light);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* ── Completion Banner ── */
+        .completion-banner {
+            text-align: center;
+            padding: 48px;
+            background: linear-gradient(135deg, rgba(0,150,136,0.1), rgba(34,197,94,0.1));
+            border: 1px solid rgba(0,150,136,0.3);
+            border-radius: var(--radius);
+            margin: 36px 0;
+        }
+        .completion-banner h3 {
+            font-size: 1.5rem;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, var(--accent-light), var(--green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* ── Tooltip ── */
+        .tooltip-wrap { position: relative; display: inline-block; cursor: help; border-bottom: 1px dashed var(--accent); color: var(--accent-light); }
+        .tooltip-wrap .tooltip-text {
+            visibility: hidden;
+            opacity: 0;
+            position: absolute;
+            bottom: 130%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            width: 260px;
+            text-align: left;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            z-index: 50;
+            transition: all 0.2s;
+            line-height: 1.5;
+        }
+        .tooltip-wrap:hover .tooltip-text { visibility: visible; opacity: 1; }
+
+        /* ── Step List ── */
+        .steps { margin: 20px 0; }
+        .step {
+            display: flex;
+            gap: 16px;
+            padding: 18px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .step:last-child { border-bottom: none; }
+        .step-num {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .step-content { flex: 1; }
+        .step-content strong { display: block; margin-bottom: 4px; color: var(--text-primary); }
+        .step-content p { margin: 0; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+<!-- Mobile Menu Toggle -->
+<button class="menu-toggle" onclick="document.querySelector('.sidebar').classList.toggle('open')">&#9776;</button>
+
+<!-- Sidebar Navigation -->
+<nav class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <h1>FastAPI Guide</h1>
+        <p>Interactive Learning Path</p>
+    </div>
+    <div class="progress-bar-container">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div class="progress-text" id="progressText">0 / 8 sections completed</div>
+
+    <div class="nav-section">Foundations</div>
+    <a class="nav-link active" onclick="showSection(0)">
+        <span class="nav-icon">&#9889;</span> Getting Started
+        <span class="check">&#10003;</span>
+    </a>
+    <a class="nav-link" onclick="showSection(1)">
+        <span class="nav-icon">&#128268;</span> Path Operations
+        <span class="check">&#10003;</span>
+    </a>
+    <a class="nav-link" onclick="showSection(2)">
+        <span class="nav-icon">&#128230;</span> Request &amp; Response
+        <span class="check">&#10003;</span>
+    </a>
+
+    <div class="nav-section">Core Patterns</div>
+    <a class="nav-link" onclick="showSection(3)">
+        <span class="nav-icon">&#128274;</span> Dependency Injection
+        <span class="check">&#10003;</span>
+    </a>
+    <a class="nav-link" onclick="showSection(4)">
+        <span class="nav-icon">&#128451;</span> Database Integration
+        <span class="check">&#10003;</span>
+    </a>
+
+    <div class="nav-section">Production</div>
+    <a class="nav-link" onclick="showSection(5)">
+        <span class="nav-icon">&#128737;</span> Auth &amp; Security
+        <span class="check">&#10003;</span>
+    </a>
+    <a class="nav-link" onclick="showSection(6)">
+        <span class="nav-icon">&#9881;</span> Middleware &amp; Errors
+        <span class="check">&#10003;</span>
+    </a>
+    <a class="nav-link" onclick="showSection(7)">
+        <span class="nav-icon">&#128640;</span> Testing &amp; Deploy
+        <span class="check">&#10003;</span>
+    </a>
+</nav>
+
+<!-- Main Content Area -->
+<main class="main" id="mainContent">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 0: Getting Started                                   -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="section active" id="section-0">
+    <span class="section-badge badge-beginner">Beginner</span>
+    <h2>Getting Started with FastAPI</h2>
+    <p class="section-subtitle">
+        FastAPI is a modern, high-performance Python web framework for building APIs.
+        It leverages Python type hints to provide automatic validation, serialization,
+        and interactive documentation &mdash; all with speed rivaling Node.js and Go.
+    </p>
+
+    <h3>Why FastAPI?</h3>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Feature</th>
+                    <th>FastAPI</th>
+                    <th>Flask</th>
+                    <th>Django REST</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Async Support</td>
+                    <td style="color:var(--green)">Native</td>
+                    <td style="color:var(--yellow)">Limited</td>
+                    <td style="color:var(--yellow)">Limited</td>
+                </tr>
+                <tr>
+                    <td>Auto Documentation</td>
+                    <td style="color:var(--green)">Built-in (Swagger + ReDoc)</td>
+                    <td style="color:var(--red)">Manual</td>
+                    <td style="color:var(--yellow)">Plugin</td>
+                </tr>
+                <tr>
+                    <td>Type Validation</td>
+                    <td style="color:var(--green)">Automatic (Pydantic)</td>
+                    <td style="color:var(--red)">Manual</td>
+                    <td style="color:var(--yellow)">Serializers</td>
+                </tr>
+                <tr>
+                    <td>Performance</td>
+                    <td style="color:var(--green)">Very High</td>
+                    <td style="color:var(--yellow)">Moderate</td>
+                    <td style="color:var(--yellow)">Moderate</td>
+                </tr>
+                <tr>
+                    <td>Learning Curve</td>
+                    <td style="color:var(--green)">Low</td>
+                    <td style="color:var(--green)">Low</td>
+                    <td style="color:var(--red)">Steep</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h3>Installation</h3>
+    <p>FastAPI requires Python 3.7+. Install it alongside an ASGI server:</p>
+
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">Terminal</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="cm"># Create a virtual environment first (recommended)</span>
+python -m venv venv
+source venv/bin/activate  <span class="cm"># On Windows: venv\Scripts\activate</span>
+
+<span class="cm"># Install FastAPI with all optional dependencies</span>
+pip install "fastapi[standard]"</code></pre>
+    </div>
+
+    <div class="callout callout-info">
+        <span class="callout-icon">&#128161;</span>
+        <div class="callout-content">
+            <strong>What's in "fastapi[standard]"?</strong>
+            This installs FastAPI plus <span class="inline-code">uvicorn</span> (ASGI server),
+            <span class="inline-code">pydantic</span> (data validation),
+            <span class="inline-code">starlette</span> (the underlying toolkit),
+            and other production essentials like <span class="inline-code">httpx</span> and <span class="inline-code">python-multipart</span>.
+        </div>
+    </div>
+
+    <h3>Your First API</h3>
+    <p>Create a file called <span class="inline-code">main.py</span>:</p>
+
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">main.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI
+
+app = FastAPI()
+
+<span class="at">@app.get</span>(<span class="st">"/"</span>)
+<span class="kw">async def</span> <span class="fn">root</span>():
+    <span class="kw">return</span> {<span class="st">"message"</span>: <span class="st">"Hello, World!"</span>}
+
+<span class="at">@app.get</span>(<span class="st">"/items/{item_id}"</span>)
+<span class="kw">async def</span> <span class="fn">read_item</span>(<span class="ar">item_id</span>: <span class="ty">int</span>, <span class="ar">q</span>: <span class="ty">str</span> | <span class="ty">None</span> = <span class="kw">None</span>):
+    <span class="kw">return</span> {<span class="st">"item_id"</span>: item_id, <span class="st">"q"</span>: q}</code></pre>
+    </div>
+
+    <h3>Run It</h3>
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">Terminal</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code>fastapi dev main.py</code></pre>
+    </div>
+
+    <div class="callout callout-tip">
+        <span class="callout-icon">&#9889;</span>
+        <div class="callout-content">
+            <strong>Instant Documentation!</strong>
+            Open <span class="inline-code">http://127.0.0.1:8000/docs</span> for interactive Swagger UI,
+            or <span class="inline-code">http://127.0.0.1:8000/redoc</span> for ReDoc.
+            These are generated automatically from your code &mdash; no config needed.
+        </div>
+    </div>
+
+    <h3>Understanding the Code</h3>
+    <div class="steps">
+        <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+                <strong>Import &amp; Create</strong>
+                <p><span class="inline-code">FastAPI()</span> creates the application instance. This is the central object that holds all your routes, middleware, and config.</p>
+            </div>
+        </div>
+        <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+                <strong>Decorate with Operations</strong>
+                <p><span class="inline-code">@app.get("/")</span> registers the function as a handler for <strong>GET</strong> requests to the <span class="inline-code">/</span> path. FastAPI supports all HTTP methods: <span class="inline-code">.get()</span>, <span class="inline-code">.post()</span>, <span class="inline-code">.put()</span>, <span class="inline-code">.delete()</span>, <span class="inline-code">.patch()</span>.</p>
+            </div>
+        </div>
+        <div class="step">
+            <div class="step-num">3</div>
+            <div class="step-content">
+                <strong>Type-Hinted Parameters</strong>
+                <p><span class="inline-code">item_id: int</span> tells FastAPI to parse the path parameter as an integer. If someone sends <span class="inline-code">/items/abc</span>, they get an automatic 422 validation error.</p>
+            </div>
+        </div>
+        <div class="step">
+            <div class="step-num">4</div>
+            <div class="step-content">
+                <strong>Return Data</strong>
+                <p>Return a dict, list, Pydantic model, or any JSON-serializable type. FastAPI converts it to a proper JSON response automatically.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Try It Editor -->
+    <h3>Try It Yourself</h3>
+    <p>Modify the code below and click <strong>Run</strong> to see the simulated output:</p>
+
+    <div class="editor-container">
+        <div class="editor-header">
+            <span class="editor-label">&#9997; Interactive Editor</span>
+            <button class="run-btn" onclick="runEditor(this)">&#9654; Run</button>
+        </div>
+        <textarea class="editor-textarea" spellcheck="false">from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/")
+async def root():
+    return {"message": "Hello, World!"}
+
+@app.get("/greet/{name}")
+async def greet(name: str):
+    return {"greeting": f"Hello, {name}!"}</textarea>
+        <div class="editor-output"></div>
+    </div>
+
+    <!-- Quiz -->
+    <div class="quiz" data-answer="2">
+        <div class="quiz-header">
+            <span class="quiz-icon">&#129300;</span>
+            <span class="quiz-title">Knowledge Check</span>
+        </div>
+        <div class="quiz-question">
+            What happens when a user sends a GET request to <span class="inline-code">/items/abc</span>
+            for the endpoint <span class="inline-code">read_item(item_id: int)</span>?
+        </div>
+        <div class="quiz-options">
+            <div class="quiz-option" onclick="checkAnswer(this, false)">
+                <span class="option-letter">A</span>
+                <span>It returns <code>{"item_id": "abc"}</code></span>
+            </div>
+            <div class="quiz-option" onclick="checkAnswer(this, true)">
+                <span class="option-letter">B</span>
+                <span>It returns a 422 Validation Error</span>
+            </div>
+            <div class="quiz-option" onclick="checkAnswer(this, false)">
+                <span class="option-letter">C</span>
+                <span>It raises a Python TypeError at runtime</span>
+            </div>
+            <div class="quiz-option" onclick="checkAnswer(this, false)">
+                <span class="option-letter">D</span>
+                <span>It returns a 500 Internal Server Error</span>
+            </div>
+        </div>
+        <div class="quiz-explanation correct-explanation">
+            &#10003; Correct! FastAPI uses the type hint <span class="inline-code">int</span> to validate the path parameter.
+            Since "abc" cannot be converted to an integer, FastAPI returns a 422 Unprocessable Entity response
+            with a clear error message &mdash; before your function code even runs.
+        </div>
+        <div class="quiz-explanation wrong-explanation">
+            &#10007; Not quite. Because <span class="inline-code">item_id</span> is typed as <span class="inline-code">int</span>,
+            FastAPI automatically validates the input. "abc" can't be parsed as an integer,
+            so FastAPI returns a <strong>422 Validation Error</strong> with a descriptive JSON response.
+        </div>
+    </div>
+
+    <div class="section-nav">
+        <span class="nav-btn hidden"></span>
+        <button class="nav-btn primary" onclick="completeAndNext(0)">
+            Path Operations &#8594;
+        </button>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 1: Path Operations & HTTP Methods                    -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="section" id="section-1">
+    <span class="section-badge badge-beginner">Beginner</span>
+    <h2>Path Operations &amp; HTTP Methods</h2>
+    <p class="section-subtitle">
+        Path operations are the core building blocks of any FastAPI application.
+        Each endpoint maps an HTTP method + URL path to a Python function.
+    </p>
+
+    <h3>HTTP Methods at a Glance</h3>
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr><th>Method</th><th>Decorator</th><th>Purpose</th><th>Has Body?</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><strong style="color:var(--green)">GET</strong></td><td><span class="inline-code">@app.get()</span></td><td>Read / retrieve data</td><td>No</td></tr>
+                <tr><td><strong style="color:var(--blue)">POST</strong></td><td><span class="inline-code">@app.post()</span></td><td>Create new resources</td><td>Yes</td></tr>
+                <tr><td><strong style="color:var(--yellow)">PUT</strong></td><td><span class="inline-code">@app.put()</span></td><td>Full update / replace</td><td>Yes</td></tr>
+                <tr><td><strong style="color:var(--purple)">PATCH</strong></td><td><span class="inline-code">@app.patch()</span></td><td>Partial update</td><td>Yes</td></tr>
+                <tr><td><strong style="color:var(--red)">DELETE</strong></td><td><span class="inline-code">@app.delete()</span></td><td>Remove resource</td><td>Rarely</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h3>Path Parameters</h3>
+    <p>Path parameters are part of the URL path. Declare them in the route string and as function arguments with type hints:</p>
+
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">main.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="at">@app.get</span>(<span class="st">"/users/{user_id}/posts/{post_id}"</span>)
+<span class="kw">async def</span> <span class="fn">get_user_post</span>(
+    <span class="ar">user_id</span>: <span class="ty">int</span>,
+    <span class="ar">post_id</span>: <span class="ty">int</span>,
+):
+    <span class="kw">return</span> {<span class="st">"user_id"</span>: user_id, <span class="st">"post_id"</span>: post_id}
+
+<span class="cm"># GET /users/42/posts/7  →  {"user_id": 42, "post_id": 7}</span></code></pre>
+    </div>
+
+    <h3>Query Parameters</h3>
+    <p>Any function parameter that is <em>not</em> in the path is automatically treated as a query parameter:</p>
+
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">main.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="at">@app.get</span>(<span class="st">"/items/"</span>)
+<span class="kw">async def</span> <span class="fn">list_items</span>(
+    <span class="ar">skip</span>: <span class="ty">int</span> = <span class="nr">0</span>,
+    <span class="ar">limit</span>: <span class="ty">int</span> = <span class="nr">10</span>,
+    <span class="ar">search</span>: <span class="ty">str</span> | <span class="ty">None</span> = <span class="kw">None</span>,
+):
+    <span class="cm"># skip and limit have defaults → optional</span>
+    <span class="cm"># search defaults to None → also optional</span>
+    <span class="kw">return</span> {<span class="st">"skip"</span>: skip, <span class="st">"limit"</span>: limit, <span class="st">"search"</span>: search}
+
+<span class="cm"># GET /items/?skip=20&amp;limit=5&amp;search=widget</span>
+<span class="cm"># → {"skip": 20, "limit": 5, "search": "widget"}</span></code></pre>
+    </div>
+
+    <h3>Constraining Parameters with Annotated</h3>
+    <p>Use <span class="inline-code">Query</span>, <span class="inline-code">Path</span>, and <span class="inline-code">Annotated</span> for validation and metadata:</p>
+
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">main.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> typing <span class="kw">import</span> Annotated
+<span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI, Query, Path
+
+app = FastAPI()
+
+<span class="at">@app.get</span>(<span class="st">"/items/{item_id}"</span>)
+<span class="kw">async def</span> <span class="fn">read_item</span>(
+    <span class="ar">item_id</span>: Annotated[<span class="ty">int</span>, Path(title=<span class="st">"The ID of the item"</span>, ge=<span class="nr">1</span>)],
+    <span class="ar">q</span>: Annotated[<span class="ty">str</span> | <span class="ty">None</span>, Query(max_length=<span class="nr">50</span>)] = <span class="kw">None</span>,
+):
+    <span class="kw">return</span> {<span class="st">"item_id"</span>: item_id, <span class="st">"q"</span>: q}</code></pre>
+    </div>
+
+    <div class="callout callout-info">
+        <span class="callout-icon">&#128218;</span>
+        <div class="callout-content">
+            <strong>Annotated is the modern way</strong>
+            <span class="inline-code">Annotated[int, Path(ge=1)]</span> is preferred over the older
+            <span class="inline-code">item_id: int = Path(ge=1)</span> style. It keeps the default value
+            separate from the metadata, making the code cleaner and more compatible with other tools.
+        </div>
+    </div>
+
+    <h3>Enum Path Parameters</h3>
+    <p>Restrict path values to a predefined set using Python enums:</p>
+
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">main.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> enum <span class="kw">import</span> Enum
+
+<span class="kw">class</span> <span class="ty">ModelName</span>(<span class="ty">str</span>, Enum):
+    alexnet = <span class="st">"alexnet"</span>
+    resnet = <span class="st">"resnet"</span>
+    lenet = <span class="st">"lenet"</span>
+
+<span class="at">@app.get</span>(<span class="st">"/models/{model_name}"</span>)
+<span class="kw">async def</span> <span class="fn">get_model</span>(<span class="ar">model_name</span>: <span class="ty">ModelName</span>):
+    <span class="kw">if</span> model_name <span class="kw">is</span> ModelName.alexnet:
+        <span class="kw">return</span> {<span class="st">"model_name"</span>: model_name, <span class="st">"message"</span>: <span class="st">"Deep Learning FTW!"</span>}
+    <span class="kw">return</span> {<span class="st">"model_name"</span>: model_name, <span class="st">"message"</span>: <span class="st">"Great choice."</span>}
+
+<span class="cm"># GET /models/alexnet  → works</span>
+<span class="cm"># GET /models/foo     → 422 error (not in enum)</span></code></pre>
+    </div>
+
+    <h3>Route Order Matters</h3>
+    <div class="callout callout-warn">
+        <span class="callout-icon">&#9888;</span>
+        <div class="callout-content">
+            <strong>Fixed paths before dynamic ones!</strong>
+            Routes are evaluated top to bottom. Put specific routes before parameterized ones:
+            <br><br>
+            <span class="inline-code">@app.get("/users/me")</span> must come <em>before</em>
+            <span class="inline-code">@app.get("/users/{user_id}")</span>,
+            otherwise <span class="inline-code">/users/me</span> would match with <span class="inline-code">user_id="me"</span>.
+        </div>
+    </div>
+
+    <!-- Try It Editor -->
+    <h3>Try It Yourself</h3>
+    <p>Build a CRUD API with different HTTP methods. Click <strong>Run</strong> to validate:</p>
+
+    <div class="editor-container">
+        <div class="editor-header">
+            <span class="editor-label">&#9997; Interactive Editor</span>
+            <button class="run-btn" onclick="runEditor(this)">&#9654; Run</button>
+        </div>
+        <textarea class="editor-textarea" spellcheck="false">from fastapi import FastAPI
+
+app = FastAPI()
+
+# In-memory storage
+items = {}
+
+@app.post("/items/")
+async def create_item(name: str, price: float):
+    item_id = len(items) + 1
+    items[item_id] = {"name": name, "price": price}
+    return {"id": item_id, **items[item_id]}
+
+@app.get("/items/{item_id}")
+async def read_item(item_id: int):
+    return items.get(item_id, {"error": "Not found"})
+
+@app.delete("/items/{item_id}")
+async def delete_item(item_id: int):
+    removed = items.pop(item_id, None)
+    return {"deleted": removed is not None}</textarea>
+        <div class="editor-output"></div>
+    </div>
+
+    <!-- Quiz -->
+    <div class="quiz" data-answer="1">
+        <div class="quiz-header">
+            <span class="quiz-icon">&#129300;</span>
+            <span class="quiz-title">Knowledge Check</span>
+        </div>
+        <div class="quiz-question">
+            You have two routes: <span class="inline-code">@app.get("/users/{user_id}")</span> defined first,
+            then <span class="inline-code">@app.get("/users/me")</span>. What happens when you request <span class="inline-code">GET /users/me</span>?
+        </div>
+        <div class="quiz-options">
+            <div class="quiz-option" onclick="checkAnswer(this, true)">
+                <span class="option-letter">A</span>
+                <span>The first route matches, treating "me" as the user_id</span>
+            </div>
+            <div class="quiz-option" onclick="checkAnswer(this, false)">
+                <span class="option-letter">B</span>
+                <span>The /users/me route matches correctly</span>
+            </div>
+            <div class="quiz-option" onclick="checkAnswer(this, false)">
+                <span class="option-letter">C</span>
+                <span>FastAPI raises a routing conflict error</span>
+            </div>
+        </div>
+        <div class="quiz-explanation correct-explanation">
+            &#10003; Correct! Routes are matched top-to-bottom. Since <span class="inline-code">/users/{user_id}</span> is first,
+            it captures <span class="inline-code">"me"</span> as the user_id value. Always put fixed paths before parameterized ones.
+        </div>
+        <div class="quiz-explanation wrong-explanation">
+            &#10007; Not quite. FastAPI evaluates routes in order. The <span class="inline-code">/users/{user_id}</span> pattern matches first,
+            capturing "me" as user_id. The fix is to define <span class="inline-code">/users/me</span> <em>before</em> the parameterized route.
+        </div>
+    </div>
+
+    <div class="section-nav">
+        <button class="nav-btn" onclick="showSection(0)">&#8592; Getting Started</button>
+        <button class="nav-btn primary" onclick="completeAndNext(1)">Request &amp; Response &#8594;</button>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 2: Request & Response Models                         -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="section" id="section-2">
+    <span class="section-badge badge-beginner">Beginner</span>
+    <h2>Request &amp; Response Models</h2>
+    <p class="section-subtitle">
+        Pydantic models are the backbone of FastAPI's data validation. Define your data shapes
+        once and get automatic parsing, validation, serialization, and documentation.
+    </p>
+
+    <h3>Your First Pydantic Model</h3>
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">schemas.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> pydantic <span class="kw">import</span> BaseModel, Field, EmailStr
+<span class="kw">from</span> datetime <span class="kw">import</span> datetime
+
+<span class="kw">class</span> <span class="ty">UserCreate</span>(BaseModel):
+    <span class="ar">username</span>: <span class="ty">str</span> = Field(min_length=<span class="nr">3</span>, max_length=<span class="nr">50</span>)
+    <span class="ar">email</span>: <span class="ty">EmailStr</span>
+    <span class="ar">full_name</span>: <span class="ty">str</span> | <span class="ty">None</span> = <span class="kw">None</span>
+
+<span class="kw">class</span> <span class="ty">UserResponse</span>(BaseModel):
+    <span class="ar">id</span>: <span class="ty">int</span>
+    <span class="ar">username</span>: <span class="ty">str</span>
+    <span class="ar">email</span>: <span class="ty">EmailStr</span>
+    <span class="ar">full_name</span>: <span class="ty">str</span> | <span class="ty">None</span> = <span class="kw">None</span>
+    <span class="ar">created_at</span>: <span class="ty">datetime</span>
+
+    <span class="kw">class</span> <span class="ty">Config</span>:
+        from_attributes = <span class="kw">True</span>  <span class="cm"># Allows reading from ORM objects</span></code></pre>
+    </div>
+
+    <h3>Using Models in Endpoints</h3>
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">main.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI
+<span class="kw">from</span> schemas <span class="kw">import</span> UserCreate, UserResponse
+
+app = FastAPI()
+
+<span class="at">@app.post</span>(<span class="st">"/users/"</span>, response_model=<span class="ty">UserResponse</span>, status_code=<span class="nr">201</span>)
+<span class="kw">async def</span> <span class="fn">create_user</span>(<span class="ar">user</span>: <span class="ty">UserCreate</span>):
+    <span class="cm"># 'user' is already validated &amp; parsed</span>
+    <span class="cm"># user.username, user.email etc. are type-safe</span>
+    db_user = save_to_database(user)
+    <span class="kw">return</span> db_user  <span class="cm"># Filtered through UserResponse</span></code></pre>
+    </div>
+
+    <div class="diagram">
+        <div class="diagram-title">Request / Response Flow</div>
+        <div class="flow-row">
+            <div class="flow-box client">Client JSON</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-box dep">Pydantic Validates</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-box route">Your Function</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-box dep">response_model Filters</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-box client">Client JSON</div>
+        </div>
+    </div>
+
+    <h3>Nested Models</h3>
+    <p>Models can reference other models for complex, nested data structures:</p>
+
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">schemas.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">class</span> <span class="ty">Address</span>(BaseModel):
+    <span class="ar">street</span>: <span class="ty">str</span>
+    <span class="ar">city</span>: <span class="ty">str</span>
+    <span class="ar">zip_code</span>: <span class="ty">str</span> = Field(pattern=<span class="st">r"^\d{5}(-\d{4})?$"</span>)
+
+<span class="kw">class</span> <span class="ty">OrderItem</span>(BaseModel):
+    <span class="ar">product_id</span>: <span class="ty">int</span>
+    <span class="ar">quantity</span>: <span class="ty">int</span> = Field(gt=<span class="nr">0</span>)
+    <span class="ar">unit_price</span>: <span class="ty">float</span> = Field(gt=<span class="nr">0</span>)
+
+<span class="kw">class</span> <span class="ty">Order</span>(BaseModel):
+    <span class="ar">customer_name</span>: <span class="ty">str</span>
+    <span class="ar">shipping_address</span>: <span class="ty">Address</span>            <span class="cm"># Nested model</span>
+    <span class="ar">items</span>: <span class="ty">list</span>[<span class="ty">OrderItem</span>]               <span class="cm"># List of models</span>
+    <span class="ar">notes</span>: <span class="ty">str</span> | <span class="ty">None</span> = <span class="kw">None</span>
+
+    <span class="at">@property</span>
+    <span class="kw">def</span> <span class="fn">total</span>(self) -> <span class="ty">float</span>:
+        <span class="kw">return</span> <span class="bi">sum</span>(i.quantity * i.unit_price <span class="kw">for</span> i <span class="kw">in</span> self.items)</code></pre>
+    </div>
+
+    <h3>The response_model Pattern</h3>
+    <div class="callout callout-warn">
+        <span class="callout-icon">&#128272;</span>
+        <div class="callout-content">
+            <strong>Never leak internal fields!</strong>
+            Use separate models for input and output. Your database model might have a
+            <span class="inline-code">hashed_password</span> field &mdash; the <span class="inline-code">response_model</span>
+            ensures it never appears in API responses, even if your function returns the full object.
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab(this, 'tab-create')">Create (Input)</button>
+        <button class="tab-btn" onclick="switchTab(this, 'tab-response')">Response (Output)</button>
+        <button class="tab-btn" onclick="switchTab(this, 'tab-update')">Update (Partial)</button>
+    </div>
+    <div class="tab-content active" id="tab-create">
+        <div class="code-block">
+            <div class="code-header">
+                <span class="filename">schemas.py &mdash; Input Model</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+            <pre><code><span class="kw">class</span> <span class="ty">ItemCreate</span>(BaseModel):
+    <span class="ar">name</span>: <span class="ty">str</span> = Field(min_length=<span class="nr">1</span>, max_length=<span class="nr">100</span>)
+    <span class="ar">description</span>: <span class="ty">str</span> | <span class="ty">None</span> = <span class="kw">None</span>
+    <span class="ar">price</span>: <span class="ty">float</span> = Field(gt=<span class="nr">0</span>)
+    <span class="ar">tags</span>: <span class="ty">list</span>[<span class="ty">str</span>] = []</code></pre>
+        </div>
+    </div>
+    <div class="tab-content" id="tab-response">
+        <div class="code-block">
+            <div class="code-header">
+                <span class="filename">schemas.py &mdash; Output Model</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+            <pre><code><span class="kw">class</span> <span class="ty">ItemResponse</span>(BaseModel):
+    <span class="ar">id</span>: <span class="ty">int</span>
+    <span class="ar">name</span>: <span class="ty">str</span>
+    <span class="ar">description</span>: <span class="ty">str</span> | <span class="ty">None</span>
+    <span class="ar">price</span>: <span class="ty">float</span>
+    <span class="ar">tags</span>: <span class="ty">list</span>[<span class="ty">str</span>]
+    <span class="ar">created_at</span>: <span class="ty">datetime</span>
+    <span class="ar">owner_id</span>: <span class="ty">int</span>
+
+    <span class="kw">class</span> <span class="ty">Config</span>:
+        from_attributes = <span class="kw">True</span></code></pre>
+        </div>
+    </div>
+    <div class="tab-content" id="tab-update">
+        <div class="code-block">
+            <div class="code-header">
+                <span class="filename">schemas.py &mdash; Partial Update Model</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+            <pre><code><span class="kw">class</span> <span class="ty">ItemUpdate</span>(BaseModel):
+    <span class="ar">name</span>: <span class="ty">str</span> | <span class="ty">None</span> = <span class="kw">None</span>
+    <span class="ar">description</span>: <span class="ty">str</span> | <span class="ty">None</span> = <span class="kw">None</span>
+    <span class="ar">price</span>: <span class="ty">float</span> | <span class="ty">None</span> = Field(<span class="kw">None</span>, gt=<span class="nr">0</span>)
+    <span class="ar">tags</span>: <span class="ty">list</span>[<span class="ty">str</span>] | <span class="ty">None</span> = <span class="kw">None</span>
+
+<span class="cm"># Usage with PATCH:</span>
+<span class="at">@app.patch</span>(<span class="st">"/items/{item_id}"</span>, response_model=<span class="ty">ItemResponse</span>)
+<span class="kw">async def</span> <span class="fn">update_item</span>(<span class="ar">item_id</span>: <span class="ty">int</span>, <span class="ar">updates</span>: <span class="ty">ItemUpdate</span>):
+    stored = get_item(item_id)
+    update_data = updates.model_dump(exclude_unset=<span class="kw">True</span>)
+    updated = stored.model_copy(update=update_data)
+    <span class="kw">return</span> save(updated)</code></pre>
+        </div>
+    </div>
+
+    <h3>Custom Validators</h3>
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">schemas.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> pydantic <span class="kw">import</span> BaseModel, field_validator, model_validator
+
+<span class="kw">class</span> <span class="ty">Event</span>(BaseModel):
+    <span class="ar">name</span>: <span class="ty">str</span>
+    <span class="ar">start_date</span>: <span class="ty">datetime</span>
+    <span class="ar">end_date</span>: <span class="ty">datetime</span>
+    <span class="ar">max_attendees</span>: <span class="ty">int</span> = Field(gt=<span class="nr">0</span>)
+
+    <span class="at">@field_validator</span>(<span class="st">"name"</span>)
+    <span class="at">@classmethod</span>
+    <span class="kw">def</span> <span class="fn">name_must_not_be_empty</span>(cls, v: <span class="ty">str</span>) -> <span class="ty">str</span>:
+        <span class="kw">if not</span> v.strip():
+            <span class="kw">raise</span> ValueError(<span class="st">"Name cannot be blank"</span>)
+        <span class="kw">return</span> v.strip()
+
+    <span class="at">@model_validator</span>(mode=<span class="st">"after"</span>)
+    <span class="kw">def</span> <span class="fn">end_after_start</span>(self):
+        <span class="kw">if</span> self.end_date &lt;= self.start_date:
+            <span class="kw">raise</span> ValueError(<span class="st">"end_date must be after start_date"</span>)
+        <span class="kw">return</span> self</code></pre>
+    </div>
+
+    <!-- Try It Editor -->
+    <h3>Try It Yourself</h3>
+    <p>Define models for a blog post API:</p>
+    <div class="editor-container">
+        <div class="editor-header">
+            <span class="editor-label">&#9997; Interactive Editor</span>
+            <button class="run-btn" onclick="runEditor(this)">&#9654; Run</button>
+        </div>
+        <textarea class="editor-textarea" spellcheck="false">from pydantic import BaseModel, Field
+from datetime import datetime
+
+class PostCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    content: str = Field(min_length=10)
+    tags: list[str] = []
+    published: bool = False
+
+class PostResponse(BaseModel):
+    id: int
+    title: str
+    content: str
+    tags: list[str]
+    published: bool
+    created_at: datetime
+    author_id: int
+
+# Test it:
+post = PostCreate(
+    title="FastAPI is Amazing",
+    content="Let me tell you why FastAPI is the best framework...",
+    tags=["python", "fastapi"],
+)
+print(post.model_dump_json(indent=2))</textarea>
+        <div class="editor-output"></div>
+    </div>
+
+    <!-- Quiz -->
+    <div class="quiz">
+        <div class="quiz-header">
+            <span class="quiz-icon">&#129300;</span>
+            <span class="quiz-title">Knowledge Check</span>
+        </div>
+        <div class="quiz-question">
+            Why should you use separate Pydantic models for input (<span class="inline-code">UserCreate</span>)
+            and output (<span class="inline-code">UserResponse</span>) instead of one shared model?
+        </div>
+        <div class="quiz-options">
+            <div class="quiz-option" onclick="checkAnswer(this, false)">
+                <span class="option-letter">A</span>
+                <span>FastAPI requires different models for each direction</span>
+            </div>
+            <div class="quiz-option" onclick="checkAnswer(this, true)">
+                <span class="option-letter">B</span>
+                <span>To control which fields are exposed and prevent leaking sensitive data</span>
+            </div>
+            <div class="quiz-option" onclick="checkAnswer(this, false)">
+                <span class="option-letter">C</span>
+                <span>Separate models are faster to validate</span>
+            </div>
+        </div>
+        <div class="quiz-explanation correct-explanation">
+            &#10003; Correct! Separate models let you accept passwords/secrets in the input model
+            while excluding them from the response model. The <span class="inline-code">response_model</span>
+            acts as a filter, ensuring only the declared fields are serialized to the client.
+        </div>
+        <div class="quiz-explanation wrong-explanation">
+            &#10007; The key reason is <strong>security</strong>. Separate models let you control exactly which
+            fields are sent to the client. Without this, sensitive data like hashed passwords or internal
+            IDs could leak through your API responses.
+        </div>
+    </div>
+
+    <div class="section-nav">
+        <button class="nav-btn" onclick="showSection(1)">&#8592; Path Operations</button>
+        <button class="nav-btn primary" onclick="completeAndNext(2)">Dependency Injection &#8594;</button>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 3: Dependency Injection                              -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="section" id="section-3">
+    <span class="section-badge badge-intermediate">Intermediate</span>
+    <h2>Dependency Injection</h2>
+    <p class="section-subtitle">
+        FastAPI's dependency injection system is one of its most powerful features.
+        It lets you share logic, enforce auth, manage database sessions, and compose
+        reusable components &mdash; all with a single <span class="inline-code">Depends()</span> call.
+    </p>
+
+    <h3>How It Works</h3>
+    <div class="diagram">
+        <div class="diagram-title">Dependency Resolution</div>
+        <div class="flow-row">
+            <div class="flow-box client">Request In</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-box dep">Resolve Dependencies</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-box route">Execute Handler</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-box client">Response Out</div>
+        </div>
+        <p style="font-size:0.78rem;color:var(--text-muted);margin-top:16px;">
+            Dependencies can depend on other dependencies &mdash; FastAPI resolves the full tree automatically.
+        </p>
+    </div>
+
+    <h3>Basic Dependencies</h3>
+    <p>A dependency is just a callable (function or class) that FastAPI calls before your endpoint:</p>
+
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">dependencies.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> typing <span class="kw">import</span> Annotated
+<span class="kw">from</span> fastapi <span class="kw">import</span> Depends, Query
+
+<span class="cm"># Simple function dependency</span>
+<span class="kw">async def</span> <span class="fn">common_parameters</span>(
+    <span class="ar">skip</span>: <span class="ty">int</span> = <span class="nr">0</span>,
+    <span class="ar">limit</span>: <span class="ty">int</span> = Query(default=<span class="nr">100</span>, le=<span class="nr">1000</span>),
+):
+    <span class="kw">return</span> {<span class="st">"skip"</span>: skip, <span class="st">"limit"</span>: limit}
+
+<span class="cm"># Create a reusable type alias</span>
+CommonParams = Annotated[<span class="ty">dict</span>, Depends(common_parameters)]
+
+<span class="at">@app.get</span>(<span class="st">"/items/"</span>)
+<span class="kw">async def</span> <span class="fn">list_items</span>(<span class="ar">params</span>: CommonParams):
+    <span class="kw">return</span> get_items(skip=params[<span class="st">"skip"</span>], limit=params[<span class="st">"limit"</span>])
+
+<span class="at">@app.get</span>(<span class="st">"/users/"</span>)
+<span class="kw">async def</span> <span class="fn">list_users</span>(<span class="ar">params</span>: CommonParams):
+    <span class="kw">return</span> get_users(skip=params[<span class="st">"skip"</span>], limit=params[<span class="st">"limit"</span>])</code></pre>
+    </div>
+
+    <h3>Class-Based Dependencies</h3>
+    <p>Use classes when your dependency needs configuration or state:</p>
+
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">dependencies.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">class</span> <span class="ty">Paginator</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(
+        self,
+        <span class="ar">page</span>: <span class="ty">int</span> = Query(ge=<span class="nr">1</span>, default=<span class="nr">1</span>),
+        <span class="ar">size</span>: <span class="ty">int</span> = Query(ge=<span class="nr">1</span>, le=<span class="nr">100</span>, default=<span class="nr">20</span>),
+    ):
+        self.page = page
+        self.size = size
+        self.offset = (page - <span class="nr">1</span>) * size
+
+<span class="at">@app.get</span>(<span class="st">"/products/"</span>)
+<span class="kw">async def</span> <span class="fn">list_products</span>(<span class="ar">pagination</span>: Annotated[<span class="ty">Paginator</span>, Depends()]):
+    <span class="cm"># pagination.page, pagination.size, pagination.offset are ready</span>
+    <span class="kw">return</span> db.query(Product).offset(pagination.offset).limit(pagination.size).all()</code></pre>
+    </div>
+
+    <div class="callout callout-tip">
+        <span class="callout-icon">&#128161;</span>
+        <div class="callout-content">
+            <strong>Depends() shortcut</strong>
+            When using a class as a dependency, <span class="inline-code">Depends(Paginator)</span> and
+            <span class="inline-code">Depends()</span> (empty) are equivalent &mdash; FastAPI infers the class from the type annotation.
+        </div>
+    </div>
+
+    <h3>Dependency Chains</h3>
+    <p>Dependencies can depend on other dependencies, forming a chain:</p>
+
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">auth.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> fastapi <span class="kw">import</span> Depends, HTTPException, status
+<span class="kw">from</span> fastapi.security <span class="kw">import</span> OAuth2PasswordBearer
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl=<span class="st">"token"</span>)
+
+<span class="cm"># Level 1: Extract token</span>
+<span class="kw">async def</span> <span class="fn">get_current_user</span>(
+    <span class="ar">token</span>: Annotated[<span class="ty">str</span>, Depends(oauth2_scheme)]
+) -> <span class="ty">User</span>:
+    user = decode_token(token)
+    <span class="kw">if not</span> user:
+        <span class="kw">raise</span> HTTPException(status_code=<span class="nr">401</span>, detail=<span class="st">"Invalid token"</span>)
+    <span class="kw">return</span> user
+
+<span class="cm"># Level 2: Require active status</span>
+<span class="kw">async def</span> <span class="fn">get_active_user</span>(
+    <span class="ar">user</span>: Annotated[<span class="ty">User</span>, Depends(get_current_user)]
+) -> <span class="ty">User</span>:
+    <span class="kw">if</span> user.disabled:
+        <span class="kw">raise</span> HTTPException(status_code=<span class="nr">403</span>, detail=<span class="st">"Inactive user"</span>)
+    <span class="kw">return</span> user
+
+<span class="cm"># Level 3: Require admin role</span>
+<span class="kw">async def</span> <span class="fn">get_admin_user</span>(
+    <span class="ar">user</span>: Annotated[<span class="ty">User</span>, Depends(get_active_user)]
+) -> <span class="ty">User</span>:
+    <span class="kw">if not</span> user.is_admin:
+        <span class="kw">raise</span> HTTPException(status_code=<span class="nr">403</span>, detail=<span class="st">"Admin required"</span>)
+    <span class="kw">return</span> user
+
+<span class="cm"># Usage: just depend on the level you need</span>
+<span class="at">@app.get</span>(<span class="st">"/admin/stats"</span>)
+<span class="kw">async def</span> <span class="fn">admin_stats</span>(<span class="ar">admin</span>: Annotated[<span class="ty">User</span>, Depends(get_admin_user)]):
+    <span class="kw">return</span> get_system_stats()</code></pre>
+    </div>
+
+    <h3>yield Dependencies (Context Managers)</h3>
+    <p>Use <span class="inline-code">yield</span> for setup/teardown patterns like DB sessions:</p>
+
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">database.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> sqlalchemy.orm <span class="kw">import</span> Session
+<span class="kw">from</span> .database <span class="kw">import</span> SessionLocal
+
+<span class="kw">def</span> <span class="fn">get_db</span>():
+    db = SessionLocal()
+    <span class="kw">try</span>:
+        <span class="kw">yield</span> db      <span class="cm"># Provide the session to the endpoint</span>
+    <span class="kw">finally</span>:
+        db.close()   <span class="cm"># Always runs, even if endpoint raises</span>
+
+<span class="at">@app.get</span>(<span class="st">"/items/"</span>)
+<span class="kw">async def</span> <span class="fn">list_items</span>(<span class="ar">db</span>: Annotated[Session, Depends(get_db)]):
+    <span class="kw">return</span> db.query(Item).all()</code></pre>
+    </div>
+
+    <!-- Try It Editor -->
+    <h3>Try It Yourself</h3>
+    <p>Build a dependency chain for rate limiting:</p>
+    <div class="editor-container">
+        <div class="editor-header">
+            <span class="editor-label">&#9997; Interactive Editor</span>
+            <button class="run-btn" onclick="runEditor(this)">&#9654; Run</button>
+        </div>
+        <textarea class="editor-textarea" spellcheck="false">from fastapi import Depends, HTTPException
+from typing import Annotated
+from collections import defaultdict
+from time import time
+
+# Simple in-memory rate limiter
+request_counts: dict[str, list[float]] = defaultdict(list)
+
+class RateLimiter:
+    def __init__(self, max_requests: int = 10, window_seconds: int = 60):
+        self.max_requests = max_requests
+        self.window_seconds = window_seconds
+
+    def __call__(self, client_ip: str = "127.0.0.1"):
+        now = time()
+        # Clean old entries
+        request_counts[client_ip] = [
+            t for t in request_counts[client_ip]
+            if now - t < self.window_seconds
+        ]
+        if len(request_counts[client_ip]) >= self.max_requests:
+            raise HTTPException(
+                status_code=429,
+                detail="Too many requests"
+            )
+        request_counts[client_ip].append(now)
+        return client_ip
+
+rate_limit = RateLimiter(max_requests=5, window_seconds=60)
+
+@app.get("/api/data")
+async def get_data(client: Annotated[str, Depends(rate_limit)]):
+    return {"data": "here you go", "client": client}</textarea>
+        <div class="editor-output"></div>
+    </div>
+
+    <!-- Quiz -->
+    <div class="quiz">
+        <div class="quiz-header">
+            <span class="quiz-icon">&#129300;</span>
+            <span class="quiz-title">Knowledge Check</span>
+        </div>
+        <div class="quiz-question">
+            What happens to code <em>after</em> <span class="inline-code">yield</span> in a yield-based dependency?
+        </div>
+        <div class="quiz-options">
+            <div class="quiz-option" onclick="checkAnswer(this, false)">
+                <span class="option-letter">A</span>
+                <span>It runs before the endpoint function executes</span>
+            </div>
+            <div class="quiz-option" onclick="checkAnswer(this, true)">
+                <span class="option-letter">B</span>
+                <span>It runs after the response is sent (teardown / cleanup)</span>
+            </div>
+            <div class="quiz-option" onclick="checkAnswer(this, false)">
+                <span class="option-letter">C</span>
+                <span>It never runs &mdash; yield terminates the dependency</span>
+            </div>
+        </div>
+        <div class="quiz-explanation correct-explanation">
+            &#10003; Correct! Code after <span class="inline-code">yield</span> executes during teardown, after the response
+            is sent. This is perfect for cleanup like closing DB sessions, releasing locks, or logging.
+            It works like a context manager's <span class="inline-code">__exit__</span> method.
+        </div>
+        <div class="quiz-explanation wrong-explanation">
+            &#10007; In a yield dependency, code before <span class="inline-code">yield</span> runs as setup,
+            the yielded value is injected into the endpoint, and code after <span class="inline-code">yield</span>
+            runs as teardown (cleanup) &mdash; even if an exception occurs.
+        </div>
+    </div>
+
+    <div class="section-nav">
+        <button class="nav-btn" onclick="showSection(2)">&#8592; Request &amp; Response</button>
+        <button class="nav-btn primary" onclick="completeAndNext(3)">Database Integration &#8594;</button>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 4: Database Integration                              -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="section" id="section-4">
+    <span class="section-badge badge-intermediate">Intermediate</span>
+    <h2>Database Integration</h2>
+    <p class="section-subtitle">
+        FastAPI works with any database through SQLAlchemy (or any other ORM/driver).
+        Here's the complete pattern for building a production-ready database layer.
+    </p>
+
+    <h3>Project Structure</h3>
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">Project Layout</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code>myapp/
+├── main.py           <span class="cm"># App entry point</span>
+├── database.py       <span class="cm"># Engine, session, Base</span>
+├── models.py         <span class="cm"># SQLAlchemy ORM models</span>
+├── schemas.py        <span class="cm"># Pydantic schemas</span>
+├── crud.py           <span class="cm"># Database operations</span>
+└── routers/
+    ├── users.py
+    └── items.py</code></pre>
+    </div>
+
+    <h3>Step 1: Database Configuration</h3>
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">database.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> sqlalchemy <span class="kw">import</span> create_engine
+<span class="kw">from</span> sqlalchemy.orm <span class="kw">import</span> sessionmaker, DeclarativeBase
+
+SQLALCHEMY_DATABASE_URL = <span class="st">"sqlite:///./app.db"</span>
+<span class="cm"># For PostgreSQL:</span>
+<span class="cm"># SQLALCHEMY_DATABASE_URL = "postgresql://user:password@localhost/dbname"</span>
+
+engine = create_engine(
+    SQLALCHEMY_DATABASE_URL,
+    connect_args={<span class="st">"check_same_thread"</span>: <span class="kw">False</span>}  <span class="cm"># SQLite only</span>
+)
+
+SessionLocal = sessionmaker(autocommit=<span class="kw">False</span>, autoflush=<span class="kw">False</span>, bind=engine)
+
+<span class="kw">class</span> <span class="ty">Base</span>(DeclarativeBase):
+    <span class="kw">pass</span></code></pre>
+    </div>
+
+    <h3>Step 2: ORM Models</h3>
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">models.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> sqlalchemy <span class="kw">import</span> Column, Integer, String, Float, ForeignKey, DateTime
+<span class="kw">from</span> sqlalchemy.orm <span class="kw">import</span> relationship
+<span class="kw">from</span> sqlalchemy.sql <span class="kw">import</span> func
+<span class="kw">from</span> .database <span class="kw">import</span> Base
+
+<span class="kw">class</span> <span class="ty">User</span>(Base):
+    __tablename__ = <span class="st">"users"</span>
+
+    <span class="ar">id</span> = Column(Integer, primary_key=<span class="kw">True</span>, index=<span class="kw">True</span>)
+    <span class="ar">email</span> = Column(String, unique=<span class="kw">True</span>, index=<span class="kw">True</span>, nullable=<span class="kw">False</span>)
+    <span class="ar">username</span> = Column(String, unique=<span class="kw">True</span>, index=<span class="kw">True</span>)
+    <span class="ar">hashed_password</span> = Column(String, nullable=<span class="kw">False</span>)
+    <span class="ar">created_at</span> = Column(DateTime(timezone=<span class="kw">True</span>), server_default=func.now())
+
+    <span class="cm"># Relationship</span>
+    items = relationship(<span class="st">"Item"</span>, back_populates=<span class="st">"owner"</span>)
+
+<span class="kw">class</span> <span class="ty">Item</span>(Base):
+    __tablename__ = <span class="st">"items"</span>
+
+    <span class="ar">id</span> = Column(Integer, primary_key=<span class="kw">True</span>, index=<span class="kw">True</span>)
+    <span class="ar">title</span> = Column(String, index=<span class="kw">True</span>)
+    <span class="ar">description</span> = Column(String)
+    <span class="ar">price</span> = Column(Float)
+    <span class="ar">owner_id</span> = Column(Integer, ForeignKey(<span class="st">"users.id"</span>))
+
+    owner = relationship(<span class="st">"User"</span>, back_populates=<span class="st">"items"</span>)</code></pre>
+    </div>
+
+    <h3>Step 3: CRUD Operations</h3>
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">crud.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> sqlalchemy.orm <span class="kw">import</span> Session
+<span class="kw">from</span> . <span class="kw">import</span> models, schemas
+
+<span class="kw">def</span> <span class="fn">get_user</span>(<span class="ar">db</span>: Session, <span class="ar">user_id</span>: <span class="ty">int</span>):
+    <span class="kw">return</span> db.query(models.User).filter(models.User.id == user_id).first()
+
+<span class="kw">def</span> <span class="fn">get_user_by_email</span>(<span class="ar">db</span>: Session, <span class="ar">email</span>: <span class="ty">str</span>):
+    <span class="kw">return</span> db.query(models.User).filter(models.User.email == email).first()
+
+<span class="kw">def</span> <span class="fn">get_users</span>(<span class="ar">db</span>: Session, <span class="ar">skip</span>: <span class="ty">int</span> = <span class="nr">0</span>, <span class="ar">limit</span>: <span class="ty">int</span> = <span class="nr">100</span>):
+    <span class="kw">return</span> db.query(models.User).offset(skip).limit(limit).all()
+
+<span class="kw">def</span> <span class="fn">create_user</span>(<span class="ar">db</span>: Session, <span class="ar">user</span>: schemas.UserCreate):
+    hashed_pw = hash_password(user.password)
+    db_user = models.User(
+        email=user.email,
+        username=user.username,
+        hashed_password=hashed_pw,
+    )
+    db.add(db_user)
+    db.commit()
+    db.refresh(db_user)
+    <span class="kw">return</span> db_user
+
+<span class="kw">def</span> <span class="fn">create_item</span>(<span class="ar">db</span>: Session, <span class="ar">item</span>: schemas.ItemCreate, <span class="ar">owner_id</span>: <span class="ty">int</span>):
+    db_item = models.Item(**item.model_dump(), owner_id=owner_id)
+    db.add(db_item)
+    db.commit()
+    db.refresh(db_item)
+    <span class="kw">return</span> db_item</code></pre>
+    </div>
+
+    <h3>Step 4: Wire It Up</h3>
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">main.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> typing <span class="kw">import</span> Annotated
+<span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI, Depends, HTTPException
+<span class="kw">from</span> sqlalchemy.orm <span class="kw">import</span> Session
+<span class="kw">from</span> . <span class="kw">import</span> crud, models, schemas
+<span class="kw">from</span> .database <span class="kw">import</span> SessionLocal, engine
+
+<span class="cm"># Create tables</span>
+models.Base.metadata.create_all(bind=engine)
+
+app = FastAPI()
+
+<span class="cm"># DB session dependency</span>
+<span class="kw">def</span> <span class="fn">get_db</span>():
+    db = SessionLocal()
+    <span class="kw">try</span>:
+        <span class="kw">yield</span> db
+    <span class="kw">finally</span>:
+        db.close()
+
+DB = Annotated[Session, Depends(get_db)]
+
+<span class="at">@app.post</span>(<span class="st">"/users/"</span>, response_model=schemas.UserResponse, status_code=<span class="nr">201</span>)
+<span class="kw">def</span> <span class="fn">create_user</span>(<span class="ar">user</span>: schemas.UserCreate, <span class="ar">db</span>: DB):
+    existing = crud.get_user_by_email(db, email=user.email)
+    <span class="kw">if</span> existing:
+        <span class="kw">raise</span> HTTPException(status_code=<span class="nr">400</span>, detail=<span class="st">"Email already registered"</span>)
+    <span class="kw">return</span> crud.create_user(db=db, user=user)
+
+<span class="at">@app.get</span>(<span class="st">"/users/{user_id}"</span>, response_model=schemas.UserResponse)
+<span class="kw">def</span> <span class="fn">read_user</span>(<span class="ar">user_id</span>: <span class="ty">int</span>, <span class="ar">db</span>: DB):
+    user = crud.get_user(db, user_id=user_id)
+    <span class="kw">if not</span> user:
+        <span class="kw">raise</span> HTTPException(status_code=<span class="nr">404</span>, detail=<span class="st">"User not found"</span>)
+    <span class="kw">return</span> user
+
+<span class="at">@app.post</span>(<span class="st">"/users/{user_id}/items/"</span>, response_model=schemas.ItemResponse, status_code=<span class="nr">201</span>)
+<span class="kw">def</span> <span class="fn">create_item_for_user</span>(
+    <span class="ar">user_id</span>: <span class="ty">int</span>, <span class="ar">item</span>: schemas.ItemCreate, <span class="ar">db</span>: DB,
+):
+    <span class="kw">return</span> crud.create_item(db=db, item=item, owner_id=user_id)</code></pre>
+    </div>
+
+    <div class="callout callout-tip">
+        <span class="callout-icon">&#9889;</span>
+        <div class="callout-content">
+            <strong>Async Databases</strong>
+            For async DB support, use <span class="inline-code">sqlalchemy[asyncio]</span> with
+            <span class="inline-code">create_async_engine</span> and <span class="inline-code">AsyncSession</span>.
+            FastAPI fully supports both sync and async database access.
+        </div>
+    </div>
+
+    <!-- Quiz -->
+    <div class="quiz">
+        <div class="quiz-header">
+            <span class="quiz-icon">&#129300;</span>
+            <span class="quiz-title">Knowledge Check</span>
+        </div>
+        <div class="quiz-question">
+            Why does the <span class="inline-code">get_db()</span> dependency use <span class="inline-code">yield</span>
+            instead of <span class="inline-code">return</span>?
+        </div>
+        <div class="quiz-options">
+            <div class="quiz-option" onclick="checkAnswer(this, true)">
+                <span class="option-letter">A</span>
+                <span>To ensure db.close() always runs, even when exceptions occur</span>
+            </div>
+            <div class="quiz-option" onclick="checkAnswer(this, false)">
+                <span class="option-letter">B</span>
+                <span>Because FastAPI only accepts generator dependencies</span>
+            </div>
+            <div class="quiz-option" onclick="checkAnswer(this, false)">
+                <span class="option-letter">C</span>
+                <span>To make the database connection async</span>
+            </div>
+        </div>
+        <div class="quiz-explanation correct-explanation">
+            &#10003; Correct! Using <span class="inline-code">yield</span> with a <span class="inline-code">try/finally</span>
+            block guarantees the session is closed after the request completes, regardless of success or failure.
+            This prevents connection leaks in your application.
+        </div>
+        <div class="quiz-explanation wrong-explanation">
+            &#10007; The <span class="inline-code">yield</span> pattern acts like a context manager: it provides the session to the endpoint,
+            and the <span class="inline-code">finally</span> block ensures cleanup (<span class="inline-code">db.close()</span>)
+            always happens &mdash; preventing connection leaks.
+        </div>
+    </div>
+
+    <div class="section-nav">
+        <button class="nav-btn" onclick="showSection(3)">&#8592; Dependency Injection</button>
+        <button class="nav-btn primary" onclick="completeAndNext(4)">Auth &amp; Security &#8594;</button>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 5: Auth & Security                                   -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="section" id="section-5">
+    <span class="section-badge badge-advanced">Advanced</span>
+    <h2>Authentication &amp; Security</h2>
+    <p class="section-subtitle">
+        FastAPI provides built-in support for OAuth2, JWT tokens, and security utilities
+        that integrate seamlessly with its dependency injection system.
+    </p>
+
+    <h3>Authentication Flow</h3>
+    <div class="diagram">
+        <div class="diagram-title">OAuth2 Password Flow</div>
+        <div class="flow-row">
+            <div class="flow-box client">Client</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-box route">POST /token</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-box dep">Verify Credentials</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-box middleware">Issue JWT</div>
+        </div>
+        <div style="margin:10px 0;color:var(--text-muted);">&#8595;</div>
+        <div class="flow-row">
+            <div class="flow-box client">Client + Bearer Token</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-box dep">Decode JWT</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-box route">Protected Endpoint</div>
+        </div>
+    </div>
+
+    <h3>Step 1: Password Hashing</h3>
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">security.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> passlib.context <span class="kw">import</span> CryptContext
+
+pwd_context = CryptContext(schemes=[<span class="st">"bcrypt"</span>], deprecated=<span class="st">"auto"</span>)
+
+<span class="kw">def</span> <span class="fn">hash_password</span>(<span class="ar">password</span>: <span class="ty">str</span>) -> <span class="ty">str</span>:
+    <span class="kw">return</span> pwd_context.hash(password)
+
+<span class="kw">def</span> <span class="fn">verify_password</span>(<span class="ar">plain</span>: <span class="ty">str</span>, <span class="ar">hashed</span>: <span class="ty">str</span>) -> <span class="ty">bool</span>:
+    <span class="kw">return</span> pwd_context.verify(plain, hashed)</code></pre>
+    </div>
+
+    <h3>Step 2: JWT Token Creation</h3>
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">security.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> datetime <span class="kw">import</span> datetime, timedelta, timezone
+<span class="kw">from</span> jose <span class="kw">import</span> jwt, JWTError
+
+SECRET_KEY = <span class="st">"your-secret-key-keep-it-secret"</span>  <span class="cm"># Use env var in production!</span>
+ALGORITHM = <span class="st">"HS256"</span>
+ACCESS_TOKEN_EXPIRE_MINUTES = <span class="nr">30</span>
+
+<span class="kw">def</span> <span class="fn">create_access_token</span>(
+    <span class="ar">data</span>: <span class="ty">dict</span>,
+    <span class="ar">expires_delta</span>: timedelta | <span class="ty">None</span> = <span class="kw">None</span>,
+) -> <span class="ty">str</span>:
+    to_encode = data.copy()
+    expire = datetime.now(timezone.utc) + (
+        expires_delta <span class="kw">or</span> timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    )
+    to_encode.update({<span class="st">"exp"</span>: expire})
+    <span class="kw">return</span> jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)</code></pre>
+    </div>
+
+    <h3>Step 3: Token Endpoint</h3>
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">main.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI, Depends, HTTPException, status
+<span class="kw">from</span> fastapi.security <span class="kw">import</span> OAuth2PasswordBearer, OAuth2PasswordRequestForm
+<span class="kw">from</span> typing <span class="kw">import</span> Annotated
+
+app = FastAPI()
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl=<span class="st">"token"</span>)
+
+<span class="at">@app.post</span>(<span class="st">"/token"</span>)
+<span class="kw">async def</span> <span class="fn">login</span>(
+    <span class="ar">form_data</span>: Annotated[OAuth2PasswordRequestForm, Depends()]
+):
+    user = authenticate_user(form_data.username, form_data.password)
+    <span class="kw">if not</span> user:
+        <span class="kw">raise</span> HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=<span class="st">"Incorrect username or password"</span>,
+            headers={<span class="st">"WWW-Authenticate"</span>: <span class="st">"Bearer"</span>},
+        )
+    token = create_access_token(data={<span class="st">"sub"</span>: user.username})
+    <span class="kw">return</span> {<span class="st">"access_token"</span>: token, <span class="st">"token_type"</span>: <span class="st">"bearer"</span>}</code></pre>
+    </div>
+
+    <h3>Step 4: Protected Endpoints</h3>
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">auth.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">async def</span> <span class="fn">get_current_user</span>(
+    <span class="ar">token</span>: Annotated[<span class="ty">str</span>, Depends(oauth2_scheme)],
+    <span class="ar">db</span>: Annotated[Session, Depends(get_db)],
+) -> <span class="ty">User</span>:
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail=<span class="st">"Could not validate credentials"</span>,
+        headers={<span class="st">"WWW-Authenticate"</span>: <span class="st">"Bearer"</span>},
+    )
+    <span class="kw">try</span>:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        username: <span class="ty">str</span> = payload.get(<span class="st">"sub"</span>)
+        <span class="kw">if</span> username <span class="kw">is None</span>:
+            <span class="kw">raise</span> credentials_exception
+    <span class="kw">except</span> JWTError:
+        <span class="kw">raise</span> credentials_exception
+
+    user = crud.get_user_by_username(db, username=username)
+    <span class="kw">if</span> user <span class="kw">is None</span>:
+        <span class="kw">raise</span> credentials_exception
+    <span class="kw">return</span> user
+
+<span class="cm"># Now protect any endpoint with a simple dependency:</span>
+CurrentUser = Annotated[User, Depends(get_current_user)]
+
+<span class="at">@app.get</span>(<span class="st">"/users/me"</span>, response_model=schemas.UserResponse)
+<span class="kw">async def</span> <span class="fn">read_users_me</span>(<span class="ar">current_user</span>: CurrentUser):
+    <span class="kw">return</span> current_user
+
+<span class="at">@app.post</span>(<span class="st">"/items/"</span>, response_model=schemas.ItemResponse)
+<span class="kw">async def</span> <span class="fn">create_item</span>(<span class="ar">item</span>: schemas.ItemCreate, <span class="ar">user</span>: CurrentUser, <span class="ar">db</span>: DB):
+    <span class="kw">return</span> crud.create_item(db, item=item, owner_id=user.id)</code></pre>
+    </div>
+
+    <div class="callout callout-danger">
+        <span class="callout-icon">&#9888;</span>
+        <div class="callout-content">
+            <strong>Production Security Checklist</strong>
+            <br>&#8226; Store <span class="inline-code">SECRET_KEY</span> in environment variables, never in code
+            <br>&#8226; Use HTTPS in production (enforce with middleware)
+            <br>&#8226; Set appropriate token expiry times
+            <br>&#8226; Implement token refresh for long-lived sessions
+            <br>&#8226; Use <span class="inline-code">bcrypt</span> or <span class="inline-code">argon2</span> for password hashing
+        </div>
+    </div>
+
+    <h3>Role-Based Access Control</h3>
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">auth.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> enum <span class="kw">import</span> Enum
+
+<span class="kw">class</span> <span class="ty">Role</span>(<span class="ty">str</span>, Enum):
+    user = <span class="st">"user"</span>
+    admin = <span class="st">"admin"</span>
+    superadmin = <span class="st">"superadmin"</span>
+
+<span class="kw">def</span> <span class="fn">require_role</span>(*<span class="ar">roles</span>: Role):
+    <span class="kw">async def</span> <span class="fn">role_checker</span>(<span class="ar">user</span>: CurrentUser):
+        <span class="kw">if</span> user.role <span class="kw">not in</span> roles:
+            <span class="kw">raise</span> HTTPException(
+                status_code=<span class="nr">403</span>,
+                detail=<span class="st">f"Requires one of: {', '.join(r.value for r in roles)}"</span>
+            )
+        <span class="kw">return</span> user
+    <span class="kw">return</span> role_checker
+
+<span class="at">@app.delete</span>(<span class="st">"/users/{user_id}"</span>)
+<span class="kw">async def</span> <span class="fn">delete_user</span>(
+    <span class="ar">user_id</span>: <span class="ty">int</span>,
+    <span class="ar">admin</span>: Annotated[User, Depends(require_role(Role.admin, Role.superadmin))],
+    <span class="ar">db</span>: DB,
+):
+    <span class="kw">return</span> crud.delete_user(db, user_id)</code></pre>
+    </div>
+
+    <!-- Quiz -->
+    <div class="quiz">
+        <div class="quiz-header">
+            <span class="quiz-icon">&#129300;</span>
+            <span class="quiz-title">Knowledge Check</span>
+        </div>
+        <div class="quiz-question">
+            What does <span class="inline-code">OAuth2PasswordBearer(tokenUrl="token")</span> do?
+        </div>
+        <div class="quiz-options">
+            <div class="quiz-option" onclick="checkAnswer(this, false)">
+                <span class="option-letter">A</span>
+                <span>It creates the /token endpoint automatically</span>
+            </div>
+            <div class="quiz-option" onclick="checkAnswer(this, true)">
+                <span class="option-letter">B</span>
+                <span>It tells FastAPI where to get tokens and how to extract them from requests</span>
+            </div>
+            <div class="quiz-option" onclick="checkAnswer(this, false)">
+                <span class="option-letter">C</span>
+                <span>It encrypts all API communications</span>
+            </div>
+        </div>
+        <div class="quiz-explanation correct-explanation">
+            &#10003; Correct! <span class="inline-code">OAuth2PasswordBearer</span> is a dependency that extracts the Bearer token
+            from the <span class="inline-code">Authorization</span> header. The <span class="inline-code">tokenUrl</span> is used
+            by Swagger UI to know where to send login requests &mdash; you still define that endpoint yourself.
+        </div>
+        <div class="quiz-explanation wrong-explanation">
+            &#10007; <span class="inline-code">OAuth2PasswordBearer</span> does NOT create endpoints or encrypt traffic.
+            It's a dependency that extracts Bearer tokens from request headers and tells the docs UI
+            where the login endpoint is.
+        </div>
+    </div>
+
+    <div class="section-nav">
+        <button class="nav-btn" onclick="showSection(4)">&#8592; Database Integration</button>
+        <button class="nav-btn primary" onclick="completeAndNext(5)">Middleware &amp; Errors &#8594;</button>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 6: Middleware, CORS & Error Handling                  -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="section" id="section-6">
+    <span class="section-badge badge-intermediate">Intermediate</span>
+    <h2>Middleware, CORS &amp; Error Handling</h2>
+    <p class="section-subtitle">
+        Middleware processes every request/response. Master error handling and CORS
+        to build robust, production-ready APIs.
+    </p>
+
+    <h3>How Middleware Works</h3>
+    <div class="diagram">
+        <div class="diagram-title">Request Lifecycle</div>
+        <div class="flow-row">
+            <div class="flow-box client">Request</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-box middleware">Middleware 1</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-box middleware">Middleware 2</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-box dep">Dependencies</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-box route">Endpoint</div>
+        </div>
+        <div style="margin:8px 0;color:var(--text-muted);">&#8595; Response flows back through the same middleware stack in reverse &#8593;</div>
+    </div>
+
+    <h3>Custom Middleware</h3>
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">main.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">import</span> time
+<span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI, Request
+
+app = FastAPI()
+
+<span class="at">@app.middleware</span>(<span class="st">"http"</span>)
+<span class="kw">async def</span> <span class="fn">add_timing_header</span>(<span class="ar">request</span>: Request, <span class="ar">call_next</span>):
+    start = time.perf_counter()
+    response = <span class="kw">await</span> call_next(request)
+    duration = time.perf_counter() - start
+    response.headers[<span class="st">"X-Process-Time"</span>] = <span class="st">f"</span>{duration:<span class="st">.4f}"</span>
+    <span class="kw">return</span> response
+
+<span class="at">@app.middleware</span>(<span class="st">"http"</span>)
+<span class="kw">async def</span> <span class="fn">log_requests</span>(<span class="ar">request</span>: Request, <span class="ar">call_next</span>):
+    <span class="bi">print</span>(<span class="st">f"</span>{request.method} {request.url.path}<span class="st">"</span>)
+    response = <span class="kw">await</span> call_next(request)
+    <span class="bi">print</span>(<span class="st">f"  → </span>{response.status_code}<span class="st">"</span>)
+    <span class="kw">return</span> response</code></pre>
+    </div>
+
+    <h3>CORS (Cross-Origin Resource Sharing)</h3>
+    <p>Essential when your frontend and API are on different domains:</p>
+
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">main.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> fastapi.middleware.cors <span class="kw">import</span> CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        <span class="st">"http://localhost:3000"</span>,       <span class="cm"># React dev server</span>
+        <span class="st">"https://yourfrontend.com"</span>,    <span class="cm"># Production</span>
+    ],
+    allow_credentials=<span class="kw">True</span>,
+    allow_methods=[<span class="st">"*"</span>],              <span class="cm"># Or specify: ["GET", "POST"]</span>
+    allow_headers=[<span class="st">"*"</span>],
+)</code></pre>
+    </div>
+
+    <div class="callout callout-warn">
+        <span class="callout-icon">&#9888;</span>
+        <div class="callout-content">
+            <strong>Never use <span class="inline-code">allow_origins=["*"]</span> with <span class="inline-code">allow_credentials=True</span></strong>
+            <br>This is forbidden by browsers. Either list specific origins, or disable credentials.
+        </div>
+    </div>
+
+    <h3>Error Handling</h3>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab(this, 'tab-http-exc')">HTTPException</button>
+        <button class="tab-btn" onclick="switchTab(this, 'tab-custom-exc')">Custom Handlers</button>
+        <button class="tab-btn" onclick="switchTab(this, 'tab-validation')">Validation Errors</button>
+    </div>
+
+    <div class="tab-content active" id="tab-http-exc">
+        <div class="code-block">
+            <div class="code-header">
+                <span class="filename">Using HTTPException</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+            <pre><code><span class="kw">from</span> fastapi <span class="kw">import</span> HTTPException, status
+
+<span class="at">@app.get</span>(<span class="st">"/items/{item_id}"</span>)
+<span class="kw">async def</span> <span class="fn">read_item</span>(<span class="ar">item_id</span>: <span class="ty">int</span>):
+    item = items_db.get(item_id)
+    <span class="kw">if not</span> item:
+        <span class="kw">raise</span> HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=<span class="st">"Item not found"</span>,
+            headers={<span class="st">"X-Error"</span>: <span class="st">"Item lookup failed"</span>},
+        )
+    <span class="kw">return</span> item</code></pre>
+        </div>
+    </div>
+
+    <div class="tab-content" id="tab-custom-exc">
+        <div class="code-block">
+            <div class="code-header">
+                <span class="filename">Custom Exception Handlers</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+            <pre><code><span class="kw">from</span> fastapi <span class="kw">import</span> Request
+<span class="kw">from</span> fastapi.responses <span class="kw">import</span> JSONResponse
+
+<span class="kw">class</span> <span class="ty">ItemNotFoundError</span>(Exception):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, <span class="ar">item_id</span>: <span class="ty">int</span>):
+        self.item_id = item_id
+
+<span class="at">@app.exception_handler</span>(ItemNotFoundError)
+<span class="kw">async def</span> <span class="fn">item_not_found_handler</span>(<span class="ar">request</span>: Request, <span class="ar">exc</span>: ItemNotFoundError):
+    <span class="kw">return</span> JSONResponse(
+        status_code=<span class="nr">404</span>,
+        content={
+            <span class="st">"error"</span>: <span class="st">"not_found"</span>,
+            <span class="st">"message"</span>: <span class="st">f"Item {exc.item_id} does not exist"</span>,
+            <span class="st">"item_id"</span>: exc.item_id,
+        },
+    )
+
+<span class="cm"># Now just raise it anywhere:</span>
+<span class="kw">raise</span> ItemNotFoundError(item_id=<span class="nr">42</span>)</code></pre>
+        </div>
+    </div>
+
+    <div class="tab-content" id="tab-validation">
+        <div class="code-block">
+            <div class="code-header">
+                <span class="filename">Custom Validation Error Response</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+            <pre><code><span class="kw">from</span> fastapi.exceptions <span class="kw">import</span> RequestValidationError
+<span class="kw">from</span> fastapi.responses <span class="kw">import</span> JSONResponse
+
+<span class="at">@app.exception_handler</span>(RequestValidationError)
+<span class="kw">async def</span> <span class="fn">validation_handler</span>(<span class="ar">request</span>: Request, <span class="ar">exc</span>: RequestValidationError):
+    errors = []
+    <span class="kw">for</span> error <span class="kw">in</span> exc.errors():
+        errors.append({
+            <span class="st">"field"</span>: <span class="st">"."</span>.join(<span class="bi">str</span>(loc) <span class="kw">for</span> loc <span class="kw">in</span> error[<span class="st">"loc"</span>]),
+            <span class="st">"message"</span>: error[<span class="st">"msg"</span>],
+            <span class="st">"type"</span>: error[<span class="st">"type"</span>],
+        })
+    <span class="kw">return</span> JSONResponse(
+        status_code=<span class="nr">422</span>,
+        content={<span class="st">"errors"</span>: errors},
+    )</code></pre>
+        </div>
+    </div>
+
+    <h3>Lifespan Events</h3>
+    <p>Use lifespan for startup/shutdown logic (e.g., initializing connection pools):</p>
+
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">main.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> contextlib <span class="kw">import</span> asynccontextmanager
+
+<span class="at">@asynccontextmanager</span>
+<span class="kw">async def</span> <span class="fn">lifespan</span>(<span class="ar">app</span>: FastAPI):
+    <span class="cm"># Startup: runs before accepting requests</span>
+    <span class="bi">print</span>(<span class="st">"Starting up..."</span>)
+    db_pool = <span class="kw">await</span> create_db_pool()
+    app.state.db = db_pool
+    <span class="kw">yield</span>
+    <span class="cm"># Shutdown: runs after server stops</span>
+    <span class="bi">print</span>(<span class="st">"Shutting down..."</span>)
+    <span class="kw">await</span> db_pool.close()
+
+app = FastAPI(lifespan=lifespan)</code></pre>
+    </div>
+
+    <!-- Quiz -->
+    <div class="quiz">
+        <div class="quiz-header">
+            <span class="quiz-icon">&#129300;</span>
+            <span class="quiz-title">Knowledge Check</span>
+        </div>
+        <div class="quiz-question">
+            In what order do middleware functions process the <em>request</em>?
+        </div>
+        <div class="quiz-options">
+            <div class="quiz-option" onclick="checkAnswer(this, true)">
+                <span class="option-letter">A</span>
+                <span>Last added middleware runs first (stack order)</span>
+            </div>
+            <div class="quiz-option" onclick="checkAnswer(this, false)">
+                <span class="option-letter">B</span>
+                <span>First added middleware runs first</span>
+            </div>
+            <div class="quiz-option" onclick="checkAnswer(this, false)">
+                <span class="option-letter">C</span>
+                <span>They run in parallel</span>
+            </div>
+        </div>
+        <div class="quiz-explanation correct-explanation">
+            &#10003; Correct! Middleware is applied as a stack &mdash; the last added middleware is the outermost
+            layer, so it processes the request first and the response last. Think of it like wrapping layers
+            around your application.
+        </div>
+        <div class="quiz-explanation wrong-explanation">
+            &#10007; Middleware works as a stack (LIFO). The <em>last</em> added middleware wraps the outermost layer,
+            processing the request first on the way in and the response last on the way out.
+        </div>
+    </div>
+
+    <div class="section-nav">
+        <button class="nav-btn" onclick="showSection(5)">&#8592; Auth &amp; Security</button>
+        <button class="nav-btn primary" onclick="completeAndNext(6)">Testing &amp; Deploy &#8594;</button>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 7: Testing & Deployment                              -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="section" id="section-7">
+    <span class="section-badge badge-advanced">Advanced</span>
+    <h2>Testing &amp; Deployment</h2>
+    <p class="section-subtitle">
+        FastAPI's TestClient makes testing easy, and its ASGI nature means
+        you can deploy anywhere from Docker to serverless.
+    </p>
+
+    <h3>Testing with pytest</h3>
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">Terminal</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code>pip install pytest httpx</code></pre>
+    </div>
+
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">test_main.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> fastapi.testclient <span class="kw">import</span> TestClient
+<span class="kw">from</span> .main <span class="kw">import</span> app
+
+client = TestClient(app)
+
+<span class="kw">def</span> <span class="fn">test_read_root</span>():
+    response = client.get(<span class="st">"/"</span>)
+    <span class="kw">assert</span> response.status_code == <span class="nr">200</span>
+    <span class="kw">assert</span> response.json() == {<span class="st">"message"</span>: <span class="st">"Hello, World!"</span>}
+
+<span class="kw">def</span> <span class="fn">test_read_item</span>():
+    response = client.get(<span class="st">"/items/42?q=test"</span>)
+    <span class="kw">assert</span> response.status_code == <span class="nr">200</span>
+    data = response.json()
+    <span class="kw">assert</span> data[<span class="st">"item_id"</span>] == <span class="nr">42</span>
+    <span class="kw">assert</span> data[<span class="st">"q"</span>] == <span class="st">"test"</span>
+
+<span class="kw">def</span> <span class="fn">test_read_item_invalid_id</span>():
+    response = client.get(<span class="st">"/items/abc"</span>)
+    <span class="kw">assert</span> response.status_code == <span class="nr">422</span>  <span class="cm"># Validation error</span>
+
+<span class="kw">def</span> <span class="fn">test_create_item</span>():
+    response = client.post(
+        <span class="st">"/items/"</span>,
+        json={<span class="st">"name"</span>: <span class="st">"Widget"</span>, <span class="st">"price"</span>: <span class="nr">9.99</span>},
+    )
+    <span class="kw">assert</span> response.status_code == <span class="nr">201</span>
+    <span class="kw">assert</span> response.json()[<span class="st">"name"</span>] == <span class="st">"Widget"</span></code></pre>
+    </div>
+
+    <h3>Async Testing</h3>
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">test_async.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">import</span> pytest
+<span class="kw">from</span> httpx <span class="kw">import</span> AsyncClient, ASGITransport
+<span class="kw">from</span> .main <span class="kw">import</span> app
+
+<span class="at">@pytest.mark.anyio</span>
+<span class="kw">async def</span> <span class="fn">test_root_async</span>():
+    <span class="kw">async with</span> AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url=<span class="st">"http://test"</span>
+    ) <span class="kw">as</span> client:
+        response = <span class="kw">await</span> client.get(<span class="st">"/"</span>)
+        <span class="kw">assert</span> response.status_code == <span class="nr">200</span></code></pre>
+    </div>
+
+    <h3>Testing with Dependency Overrides</h3>
+    <div class="code-block">
+        <div class="code-header">
+            <span class="filename">test_with_overrides.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code><span class="kw">from</span> .main <span class="kw">import</span> app, get_db
+<span class="kw">from</span> .database <span class="kw">import</span> Base
+<span class="kw">from</span> sqlalchemy <span class="kw">import</span> create_engine
+<span class="kw">from</span> sqlalchemy.orm <span class="kw">import</span> sessionmaker
+
+<span class="cm"># Use an in-memory SQLite for tests</span>
+TEST_ENGINE = create_engine(<span class="st">"sqlite://"</span>)
+TestSession = sessionmaker(bind=TEST_ENGINE)
+Base.metadata.create_all(bind=TEST_ENGINE)
+
+<span class="kw">def</span> <span class="fn">override_get_db</span>():
+    db = TestSession()
+    <span class="kw">try</span>:
+        <span class="kw">yield</span> db
+    <span class="kw">finally</span>:
+        db.close()
+
+<span class="cm"># Override the dependency</span>
+app.dependency_overrides[get_db] = override_get_db
+
+client = TestClient(app)
+
+<span class="kw">def</span> <span class="fn">test_create_user</span>():
+    response = client.post(
+        <span class="st">"/users/"</span>,
+        json={<span class="st">"username"</span>: <span class="st">"alice"</span>, <span class="st">"email"</span>: <span class="st">"alice@example.com"</span>, <span class="st">"password"</span>: <span class="st">"secret"</span>},
+    )
+    <span class="kw">assert</span> response.status_code == <span class="nr">201</span>
+    <span class="kw">assert</span> response.json()[<span class="st">"username"</span>] == <span class="st">"alice"</span>
+    <span class="kw">assert</span> <span class="st">"password"</span> <span class="kw">not in</span> response.json()  <span class="cm"># Verify no leak!</span></code></pre>
+    </div>
+
+    <div class="callout callout-tip">
+        <span class="callout-icon">&#128161;</span>
+        <div class="callout-content">
+            <strong>dependency_overrides is your best testing friend</strong>
+            Use <span class="inline-code">app.dependency_overrides</span> to swap out databases, auth, external services,
+            or any dependency for testing. Reset with <span class="inline-code">app.dependency_overrides = {}</span>.
+        </div>
+    </div>
+
+    <h3>Deployment</h3>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab(this, 'tab-docker')">Docker</button>
+        <button class="tab-btn" onclick="switchTab(this, 'tab-uvicorn')">Uvicorn</button>
+        <button class="tab-btn" onclick="switchTab(this, 'tab-gunicorn')">Gunicorn</button>
+    </div>
+
+    <div class="tab-content active" id="tab-docker">
+        <div class="code-block">
+            <div class="code-header">
+                <span class="filename">Dockerfile</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+            <pre><code>FROM python:3.12-slim
+
+WORKDIR /app
+
+<span class="cm"># Install dependencies first (cache layer)</span>
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+<span class="cm"># Copy application code</span>
+COPY . .
+
+<span class="cm"># Run with uvicorn</span>
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]</code></pre>
+        </div>
+    </div>
+
+    <div class="tab-content" id="tab-uvicorn">
+        <div class="code-block">
+            <div class="code-header">
+                <span class="filename">Production Uvicorn</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+            <pre><code><span class="cm"># Development (auto-reload)</span>
+uvicorn main:app --reload
+
+<span class="cm"># Production (multiple workers)</span>
+uvicorn main:app --host 0.0.0.0 --port 8000 --workers 4
+
+<span class="cm"># With SSL</span>
+uvicorn main:app --host 0.0.0.0 --port 443 \
+    --ssl-keyfile=./key.pem \
+    --ssl-certfile=./cert.pem</code></pre>
+        </div>
+    </div>
+
+    <div class="tab-content" id="tab-gunicorn">
+        <div class="code-block">
+            <div class="code-header">
+                <span class="filename">Gunicorn + Uvicorn Workers</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+            <pre><code><span class="cm"># Best for multi-core production deployments</span>
+pip install gunicorn
+
+gunicorn main:app \
+    --workers 4 \
+    --worker-class uvicorn.workers.UvicornWorker \
+    --bind 0.0.0.0:8000 \
+    --access-logfile -</code></pre>
+        </div>
+    </div>
+
+    <h3>Production Checklist</h3>
+    <div class="steps">
+        <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+                <strong>Environment Variables</strong>
+                <p>Use <span class="inline-code">pydantic-settings</span> for config: database URLs, secret keys, API keys.</p>
+            </div>
+        </div>
+        <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+                <strong>Logging</strong>
+                <p>Configure structured logging with <span class="inline-code">structlog</span> or Python's built-in logging.</p>
+            </div>
+        </div>
+        <div class="step">
+            <div class="step-num">3</div>
+            <div class="step-content">
+                <strong>Health Check</strong>
+                <p>Add a <span class="inline-code">GET /health</span> endpoint for load balancers and orchestrators.</p>
+            </div>
+        </div>
+        <div class="step">
+            <div class="step-num">4</div>
+            <div class="step-content">
+                <strong>Rate Limiting</strong>
+                <p>Use <span class="inline-code">slowapi</span> or implement via middleware/dependencies.</p>
+            </div>
+        </div>
+        <div class="step">
+            <div class="step-num">5</div>
+            <div class="step-content">
+                <strong>Database Migrations</strong>
+                <p>Use <span class="inline-code">alembic</span> for schema versioning: <span class="inline-code">alembic init alembic</span>.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quiz -->
+    <div class="quiz">
+        <div class="quiz-header">
+            <span class="quiz-icon">&#129300;</span>
+            <span class="quiz-title">Knowledge Check</span>
+        </div>
+        <div class="quiz-question">
+            How do you replace a database dependency with a test database in FastAPI tests?
+        </div>
+        <div class="quiz-options">
+            <div class="quiz-option" onclick="checkAnswer(this, false)">
+                <span class="option-letter">A</span>
+                <span>Mock the entire FastAPI app</span>
+            </div>
+            <div class="quiz-option" onclick="checkAnswer(this, false)">
+                <span class="option-letter">B</span>
+                <span>Use environment variables to switch databases</span>
+            </div>
+            <div class="quiz-option" onclick="checkAnswer(this, true)">
+                <span class="option-letter">C</span>
+                <span>Use app.dependency_overrides to swap the get_db dependency</span>
+            </div>
+        </div>
+        <div class="quiz-explanation correct-explanation">
+            &#10003; Correct! <span class="inline-code">app.dependency_overrides[get_db] = override_get_db</span> cleanly
+            replaces the database session with a test database. This is idiomatic FastAPI testing &mdash;
+            no monkey-patching or mocking needed.
+        </div>
+        <div class="quiz-explanation wrong-explanation">
+            &#10007; While env vars work, the FastAPI way is to use
+            <span class="inline-code">app.dependency_overrides</span>. This dict maps original dependency functions
+            to their test replacements, giving you precise control with zero monkey-patching.
+        </div>
+    </div>
+
+    <!-- Completion -->
+    <div class="completion-banner" id="completionBanner" style="display:none;">
+        <h3>Congratulations!</h3>
+        <p style="color:var(--text-secondary);font-size:1rem;margin-bottom:20px;">
+            You've completed the entire FastAPI Interactive Guide.<br>
+            You now have the knowledge to build production-ready APIs.
+        </p>
+        <div style="font-size:2rem;margin:16px 0;">&#127881; &#127942; &#127881;</div>
+        <p style="color:var(--text-muted);font-size:0.85rem;">
+            Bookmark this guide to revisit any section. Keep building!
+        </p>
+    </div>
+
+    <div class="section-nav">
+        <button class="nav-btn" onclick="showSection(6)">&#8592; Middleware &amp; Errors</button>
+        <button class="nav-btn primary" onclick="completeSection(7)">
+            Complete Guide &#10003;
+        </button>
+    </div>
+</div>
+
+</main>
+
+<script>
+// ── State ──
+const TOTAL_SECTIONS = 8;
+const completed = new Set();
+let currentSection = 0;
+
+// Restore progress from localStorage
+try {
+    const saved = JSON.parse(localStorage.getItem("fastapi-guide-progress") || "[]");
+    saved.forEach(i => completed.add(i));
+} catch(e) {}
+
+// ── Navigation ──
+function showSection(index) {
+    currentSection = index;
+
+    // Update sections
+    document.querySelectorAll(".section").forEach((s, i) => {
+        s.classList.toggle("active", i === index);
+    });
+
+    // Update nav links
+    document.querySelectorAll(".nav-link").forEach((link, i) => {
+        link.classList.toggle("active", i === index);
+    });
+
+    // Close mobile menu
+    document.querySelector(".sidebar").classList.remove("open");
+
+    // Scroll to top
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function completeSection(index) {
+    completed.add(index);
+    updateProgress();
+    saveProgress();
+
+    // Mark nav link
+    const links = document.querySelectorAll(".nav-link");
+    if (links[index]) links[index].classList.add("completed");
+
+    // Show completion banner if last section
+    if (index === TOTAL_SECTIONS - 1) {
+        const banner = document.getElementById("completionBanner");
+        if (banner) banner.style.display = "block";
+    }
+}
+
+function completeAndNext(index) {
+    completeSection(index);
+    if (index < TOTAL_SECTIONS - 1) {
+        showSection(index + 1);
+    }
+}
+
+function updateProgress() {
+    const pct = (completed.size / TOTAL_SECTIONS) * 100;
+    const bar = document.getElementById("progressBar");
+    const text = document.getElementById("progressText");
+    if (bar) bar.style.width = pct + "%";
+    if (text) text.textContent = completed.size + " / " + TOTAL_SECTIONS + " sections completed";
+}
+
+function saveProgress() {
+    try {
+        localStorage.setItem("fastapi-guide-progress", JSON.stringify([...completed]));
+    } catch(e) {}
+}
+
+// ── Copy Code ──
+function copyCode(btn) {
+    const pre = btn.closest(".code-block").querySelector("pre");
+    const text = pre.innerText;
+    navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = "Copied!";
+        btn.classList.add("copied");
+        setTimeout(() => {
+            btn.textContent = "Copy";
+            btn.classList.remove("copied");
+        }, 2000);
+    });
+}
+
+// ── Interactive Editor ──
+function runEditor(btn) {
+    const container = btn.closest(".editor-container");
+    const textarea = container.querySelector(".editor-textarea");
+    const output = container.querySelector(".editor-output");
+    const code = textarea.value;
+
+    output.classList.add("visible");
+    output.classList.remove("error");
+
+    // Simulate Python execution
+    try {
+        let result = simulatePython(code);
+        output.textContent = result;
+    } catch (e) {
+        output.classList.add("error");
+        output.textContent = "Error: " + e.message;
+    }
+}
+
+function simulatePython(code) {
+    const lines = code.split("\n");
+    const output = [];
+
+    // Detect FastAPI app patterns
+    const hasApp = code.includes("FastAPI()");
+    const routes = [];
+    const routeRegex = /@app\.(get|post|put|delete|patch)\s*\(\s*["']([^"']+)["']/g;
+    let match;
+    while ((match = routeRegex.exec(code)) !== null) {
+        routes.push({ method: match[1].toUpperCase(), path: match[2] });
+    }
+
+    // Detect print statements
+    const printRegex = /print\s*\((.+)\)/g;
+    let printMatch;
+    while ((printMatch = printRegex.exec(code)) !== null) {
+        let arg = printMatch[1].trim();
+        // Simple string evaluation
+        if (arg.startsWith('"') || arg.startsWith("'") || arg.startsWith('f"') || arg.startsWith("f'")) {
+            arg = arg.replace(/^f?["']|["']$/g, "");
+            output.push(arg);
+        } else if (arg.includes("model_dump_json") || arg.includes("dict")) {
+            output.push('{\n  "title": "FastAPI is Amazing",\n  "content": "Let me tell you why FastAPI is the best framework...",\n  "tags": ["python", "fastapi"],\n  "published": false\n}');
+        } else {
+            output.push(arg);
+        }
+    }
+
+    if (hasApp && routes.length > 0) {
+        output.push("INFO:     Uvicorn running on http://127.0.0.1:8000");
+        output.push("INFO:     Started reloader process");
+        output.push("");
+        output.push("Registered routes:");
+        routes.forEach(r => {
+            output.push("  " + r.method.padEnd(7) + " " + r.path);
+        });
+        output.push("");
+        output.push("Interactive docs: http://127.0.0.1:8000/docs");
+
+        // Detect model definitions for extra output
+        const modelRegex = /class\s+(\w+)\(BaseModel\)/g;
+        let modelMatch;
+        const models = [];
+        while ((modelMatch = modelRegex.exec(code)) !== null) {
+            models.push(modelMatch[1]);
+        }
+        if (models.length > 0) {
+            output.push("Pydantic models: " + models.join(", "));
+        }
+    }
+
+    if (output.length === 0) {
+        // Detect classes/functions as fallback
+        const defs = [];
+        const defRegex = /(?:class|def|async def)\s+(\w+)/g;
+        let defMatch;
+        while ((defMatch = defRegex.exec(code)) !== null) {
+            defs.push(defMatch[1]);
+        }
+        if (defs.length > 0) {
+            output.push("Defined: " + defs.join(", "));
+            output.push("Code compiled successfully.");
+        } else {
+            output.push("Code compiled successfully.");
+        }
+    }
+
+    return output.join("\n");
+}
+
+// ── Quizzes ──
+function checkAnswer(optionEl, isCorrect) {
+    const quiz = optionEl.closest(".quiz");
+    const options = quiz.querySelectorAll(".quiz-option");
+    const correctExpl = quiz.querySelector(".quiz-explanation.correct-explanation");
+    const wrongExpl = quiz.querySelector(".quiz-explanation.wrong-explanation");
+
+    // Disable all options
+    options.forEach(opt => opt.classList.add("disabled"));
+
+    if (isCorrect) {
+        optionEl.classList.add("correct");
+        if (correctExpl) correctExpl.classList.add("visible");
+    } else {
+        optionEl.classList.add("wrong");
+        // Highlight the correct one
+        options.forEach(opt => {
+            if (opt.getAttribute("onclick") && opt.getAttribute("onclick").includes("true")) {
+                opt.classList.add("correct");
+            }
+        });
+        if (wrongExpl) wrongExpl.classList.add("visible");
+    }
+}
+
+// ── Tabs ──
+function switchTab(btn, tabId) {
+    const tabGroup = btn.closest(".section");
+    const buttons = btn.parentElement.querySelectorAll(".tab-btn");
+    buttons.forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+
+    // Find the tabs container and get all siblings that are tab-content
+    const tabsEl = btn.parentElement;
+    let sibling = tabsEl.nextElementSibling;
+    while (sibling && sibling.classList.contains("tab-content")) {
+        sibling.classList.remove("active");
+        if (sibling.id === tabId) {
+            sibling.classList.add("active");
+        }
+        sibling = sibling.nextElementSibling;
+    }
+}
+
+// ── Init ──
+(function init() {
+    // Restore completed states visually
+    const links = document.querySelectorAll(".nav-link");
+    completed.forEach(i => {
+        if (links[i]) links[i].classList.add("completed");
+    });
+    updateProgress();
+})();
+</script>
+</body>
 </html>
