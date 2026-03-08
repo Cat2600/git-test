@@ -1,8 +1,55 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+   <head>
+      <meta charset="UTF-8">
+      <!-- This meta tag makes your page mobile-friendly! -->
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Learning Mobile Basics</title>
+      <style>
+         /* Mobile-first CSS: styles designed for small screens first */
+         body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 16px;
+            background-color: #f5f5f5;
+         }
+         h1 {
+            color: #333;
+            font-size: 1.5rem;
+         }
+         p {
+            color: #555;
+            line-height: 1.6;
+         }
+         .card {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+         }
+      </style>
+   </head>
    <body>
-      <h1>This is a Header</h1>
-      <p>This is a paragraph</p>
-      <p>I Love My Cat</p>
+      <h1>Learning Mobile Basics</h1>
+
+      <div class="card">
+         <h2>Step 1: The Viewport Meta Tag</h2>
+         <p>The most important thing for mobile is the <code>&lt;meta name="viewport"&gt;</code> tag. It tells the browser to match the screen width of the device.</p>
+      </div>
+
+      <div class="card">
+         <h2>Step 2: Mobile-First CSS</h2>
+         <p>Design for small screens first, then add styles for larger screens using media queries.</p>
+      </div>
+
+      <div class="card">
+         <h2>Step 3: Use Relative Units</h2>
+         <p>Use <code>rem</code>, <code>em</code>, and <code>%</code> instead of fixed <code>px</code> values so your layout scales across devices.</p>
+      </div>
+
+      <div class="card">
+         <p>I Love My Cat</p>
+      </div>
    </body>
 </html>
