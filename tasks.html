@@ -15,36 +15,45 @@
     --accent-dim: #2d6db5;
     --done: #3fb950;
     --border: #2d3742;
+    --warn: #d29922;
   }
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
     margin: 0;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     background: var(--bg);
     color: var(--text);
     line-height: 1.4;
+    min-height: 100vh;
   }
   header {
-    padding: 20px 24px;
+    padding: 16px 28px;
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 12px;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
   }
   header h1 { margin: 0; font-size: 22px; }
   header .stats { color: var(--muted); font-size: 14px; }
-  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px; }
+
+  /* Full screen: use the whole window width */
+  .wrap { width: 100%; max-width: none; margin: 0; padding: 24px 28px 48px; }
 
   .add-row {
     display: flex;
     gap: 10px;
     flex-wrap: wrap;
-    margin-bottom: 24px;
+    margin-bottom: 18px;
   }
   .add-row input[type=text] {
-    flex: 1 1 280px;
+    flex: 1 1 320px;
     min-width: 200px;
   }
   input[type=text], select {
@@ -76,11 +85,25 @@
   }
   button.ghost:hover { color: var(--text); border-color: var(--accent); }
 
+  .storage-bar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 18px;
+    font-size: 14px;
+  }
+  .storage-bar .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .storage-bar.connected .dot { background: var(--done); }
+  .storage-bar .where { color: var(--muted); flex: 1; min-width: 180px; }
+  .storage-bar .where b { color: var(--text); }
+
   .filters {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
-    margin-bottom: 24px;
+    margin-bottom: 18px;
   }
   .chip {
     background: var(--panel);
@@ -95,25 +118,41 @@
   .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
   .chip .count { opacity: 0.7; margin-left: 5px; }
 
-  .topic-group { margin-bottom: 28px; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
+
+  /* Full screen: topics flow into columns to fill wide screens */
+  #list.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+  .topic-group {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
   .topic-group h2 {
-    font-size: 15px;
+    font-size: 14px;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--accent);
     margin: 0 0 10px;
     border-bottom: 1px solid var(--border);
-    padding-bottom: 6px;
+    padding-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center;
   }
+  .topic-group h2 .n { color: var(--muted); font-weight: 500; }
   ul.tasks { list-style: none; margin: 0; padding: 0; }
   li.task {
     display: flex;
     align-items: flex-start;
-    gap: 12px;
-    background: var(--panel);
+    gap: 11px;
+    background: var(--panel-2);
     border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 12px 14px;
+    padding: 10px 12px;
     margin-bottom: 8px;
   }
   li.task input[type=checkbox] {
@@ -134,9 +173,8 @@
   }
   li.task .del:hover { color: #f85149; }
 
-  .empty { color: var(--muted); text-align: center; padding: 40px; }
-  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 24px; }
-  .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+  .empty { color: var(--muted); text-align: center; padding: 40px; grid-column: 1 / -1; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 8px 24px 32px; }
 </style>
 </head>
 <body>
@@ -146,6 +184,17 @@
 </header>
 
 <div class="wrap">
+
+  <div class="storage-bar" id="storageBar">
+    <span class="dot"></span>
+    <span class="where" id="storageWhere">Saved in this browser only.</span>
+    <button class="ghost" id="connectBtn">Connect a folder…</button>
+    <button class="ghost" id="disconnectBtn" style="display:none">Disconnect</button>
+    <button class="ghost" id="exportBtn">Export backup</button>
+    <button class="ghost" id="importBtn">Import backup</button>
+    <input type="file" id="importFile" accept="application/json" style="display:none">
+  </div>
+
   <div class="add-row">
     <input type="text" id="taskInput" placeholder="What needs doing?" autocomplete="off">
     <select id="topicSelect"></select>
@@ -162,15 +211,10 @@
     <button class="ghost" id="clearDone">Clear completed</button>
   </div>
 
-  <div id="list"></div>
+  <div id="list" class="grid"></div>
 </div>
 
-<footer>Saved automatically in this browser · Export/import to move between devices</footer>
-<div style="text-align:center; padding-bottom:24px;">
-  <button class="ghost" id="exportBtn">Export backup</button>
-  <button class="ghost" id="importBtn">Import backup</button>
-  <input type="file" id="importFile" accept="application/json" style="display:none">
-</div>
+<footer id="footNote">Tasks save automatically. Connect a folder to also write them to your drive as subfolders.</footer>
 
 <script>
 const TOPICS = [
@@ -185,53 +229,133 @@ const TOPICS = [
 ];
 
 const STORAGE_KEY = "taskmgr.v1";
-let tasks = load();
-let topicFilter = "ALL";   // "ALL" or a topic name
-let showCompleted = false;
+const supportsFolders = "showDirectoryPicker" in window;
 
-function load() {
+let tasks = loadLocal();
+let topicFilter = "ALL";
+let showCompleted = false;
+let dirHandle = null;        // connected folder (File System Access API)
+let saving = false;
+
+/* ---------- local (browser) storage ---------- */
+function loadLocal() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     return raw ? JSON.parse(raw) : [];
   } catch (e) { return []; }
 }
-function save() {
+function saveLocal() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
 }
+
+/* ---------- folder storage (writes subfolders per topic) ---------- */
+// Turn a topic name into a safe folder name, e.g. "Maintenance on 10 ac." -> "Maintenance on 10 ac"
+function folderName(topic) {
+  return topic.replace(/[<>:"/\\|?*]+/g, "").replace(/\.+$/, "").trim() || "Untitled";
+}
+
+async function saveToFolder() {
+  if (!dirHandle) return;
+  saving = true; updateStorageBar();
+  try {
+    for (const topic of TOPICS) {
+      const sub = await dirHandle.getDirectoryHandle(folderName(topic), { create: true });
+      const fileHandle = await sub.getFileHandle("tasks.json", { create: true });
+      const writable = await fileHandle.createWritable();
+      const topicTasks = tasks.filter(t => t.topic === topic);
+      await writable.write(JSON.stringify(topicTasks, null, 2));
+      await writable.close();
+    }
+    // Also drop a single combined file at the root for easy backup
+    const allHandle = await dirHandle.getFileHandle("all-tasks.json", { create: true });
+    const w = await allHandle.createWritable();
+    await w.write(JSON.stringify(tasks, null, 2));
+    await w.close();
+  } catch (e) {
+    console.error(e);
+    alert("Could not write to the folder. It may have been moved or permission was lost. Reconnect it.");
+    dirHandle = null;
+  }
+  saving = false; updateStorageBar();
+}
+
+async function loadFromFolder() {
+  if (!dirHandle) return;
+  const merged = [];
+  for (const topic of TOPICS) {
+    try {
+      const sub = await dirHandle.getDirectoryHandle(folderName(topic), { create: false });
+      const fileHandle = await sub.getFileHandle("tasks.json", { create: false });
+      const file = await fileHandle.getFile();
+      const text = await file.text();
+      const arr = JSON.parse(text);
+      if (Array.isArray(arr)) arr.forEach(t => merged.push(t));
+    } catch (e) { /* subfolder not there yet — fine */ }
+  }
+  if (merged.length) {
+    tasks = merged;
+    saveLocal();
+  }
+}
+
+async function connectFolder() {
+  if (!supportsFolders) {
+    alert("Saving to a folder needs Chrome or Edge on a computer. On other browsers, use Export/Import backup instead.");
+    return;
+  }
+  try {
+    dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+  } catch (e) { return; } // user cancelled
+  // Load anything already in the folder, then write current state back
+  await loadFromFolder();
+  await saveToFolder();
+  updateStorageBar();
+  render();
+}
+
+function disconnectFolder() {
+  dirHandle = null;
+  updateStorageBar();
+}
+
+/* save to everywhere we can */
+async function persist() {
+  saveLocal();
+  if (dirHandle) await saveToFolder();
+}
+
+/* ---------- task operations ---------- */
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
-
 function addTask(text, topic) {
   text = text.trim();
   if (!text) return;
   tasks.push({ id: uid(), text, topic, done: false, created: Date.now() });
-  save();
   render();
+  persist();
 }
 function toggle(id) {
   const t = tasks.find(x => x.id === id);
-  if (t) { t.done = !t.done; save(); render(); }
+  if (t) { t.done = !t.done; render(); persist(); }
 }
 function del(id) {
   tasks = tasks.filter(x => x.id !== id);
-  save();
   render();
+  persist();
 }
 function clearCompleted() {
   if (!tasks.some(t => t.done)) return;
   if (!confirm("Remove all completed tasks?")) return;
   tasks = tasks.filter(t => !t.done);
-  save();
   render();
+  persist();
 }
-
 function fmtDate(ms) {
-  const d = new Date(ms);
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-// --- UI setup ---
+/* ---------- UI ---------- */
 const topicSelect = document.getElementById("topicSelect");
 TOPICS.forEach(t => {
   const o = document.createElement("option");
@@ -252,8 +376,9 @@ taskInput.addEventListener("keydown", e => {
 document.getElementById("showActive").onclick = () => { showCompleted = false; render(); };
 document.getElementById("showAll").onclick = () => { showCompleted = true; render(); };
 document.getElementById("clearDone").onclick = clearCompleted;
+document.getElementById("connectBtn").onclick = connectFolder;
+document.getElementById("disconnectBtn").onclick = disconnectFolder;
 
-// Export / import
 document.getElementById("exportBtn").onclick = () => {
   const blob = new Blob([JSON.stringify(tasks, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
@@ -269,15 +394,36 @@ document.getElementById("importFile").onchange = (e) => {
   reader.onload = () => {
     try {
       const data = JSON.parse(reader.result);
-      if (Array.isArray(data)) { tasks = data; save(); render(); }
+      if (Array.isArray(data)) { tasks = data; render(); persist(); }
       else alert("That file doesn't look like a tasks backup.");
     } catch (err) { alert("Could not read that file."); }
   };
   reader.readAsText(file);
 };
 
+function updateStorageBar() {
+  const bar = document.getElementById("storageBar");
+  const where = document.getElementById("storageWhere");
+  const connectBtn = document.getElementById("connectBtn");
+  const disconnectBtn = document.getElementById("disconnectBtn");
+  if (dirHandle) {
+    bar.classList.add("connected");
+    where.innerHTML = saving
+      ? "Saving to folder <b>" + (dirHandle.name || "selected folder") + "</b>…"
+      : "Writing to folder <b>" + (dirHandle.name || "selected folder") + "</b> (one subfolder per topic).";
+    connectBtn.style.display = "none";
+    disconnectBtn.style.display = "";
+  } else {
+    bar.classList.remove("connected");
+    where.innerHTML = supportsFolders
+      ? "Saved in this browser. <b>Connect a folder</b> to also store tasks as files on your drive."
+      : "Saved in this browser. (Folder saving needs Chrome or Edge — use Export/Import to back up.)";
+    connectBtn.style.display = supportsFolders ? "" : "none";
+    disconnectBtn.style.display = "none";
+  }
+}
+
 function render() {
-  // Stats
   const open = tasks.filter(t => !t.done).length;
   const done = tasks.length - open;
   document.getElementById("stats").textContent =
@@ -315,7 +461,7 @@ function render() {
     const wrap = document.createElement("div");
     wrap.className = "topic-group";
     const h = document.createElement("h2");
-    h.textContent = topic;
+    h.innerHTML = `<span>${topic}</span><span class="n">${group.filter(t=>!t.done).length}</span>`;
     wrap.appendChild(h);
 
     const ul = document.createElement("ul");
@@ -360,11 +506,12 @@ function render() {
     e.className = "empty";
     e.textContent = showCompleted
       ? "No tasks yet. Add one above to get started."
-      : "Nothing open here. 🎉  (Click \"Show all\" to see completed tasks.)";
+      : "Nothing open. 🎉  (Click \"Show all\" to see completed tasks.)";
     list.appendChild(e);
   }
 }
 
+updateStorageBar();
 render();
 </script>
 </body>
